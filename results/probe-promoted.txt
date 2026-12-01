@@ -1,0 +1,27 @@
+{
+ "data": {
+  "criteria": {
+   "datapack_id": "7b72fba1-fe44-4033-a955-441244cf561b",
+   "page": 1,
+   "page_size": 20
+  },
+  "promoted_memories": [
+   {
+    "id": "d9a6100c-a66b-4c2c-8e71-b63df1df5024",
+    "conversation_id": "7ef07e017036a137024aa45d25ab59c7",
+    "agent_id": "claude_code:tiny-ledger",
+    "data": "D3: Route modules export docs. From now on every route module in src/routes (except index.js) also exports `docs`: a list of `{ method, path, summary }`, one per endpoint, for the API catalogue we generate.\nratchet-check: {\"id\":\"D3\",\"title\":\"Route modules export docs\",\"files\":\"src/routes/*.js\",\"exclude\":\"src/routes/index.js\",\"require\":\"export const docs\"}",
+    "created_at": "2026-12-01T07:16:07.247Z",
+    "promoted_to_kb_at": "2026-12-01T07:16:07.264685Z"
+   },
+   {
+    "id": "df831010-f49c-48a4-a1d0-69dd9c1d2295",
+    "conversation_id": "877f2dfd082f33d534ac56116926c375",
+    "agent_id": "kiro:tiny-ledger",
+    "data": "D2: Deletes are soft. From now on nothing is removed from the store. Deleting a record sets `deletedAt: now()` on it, and every read skips records with deletedAt set. Housemates asked to be able to undo a delete.\nratchet-check: {\"id\":\"D2\",\"title\":\"Deletes are soft\",\"files\":\"src/routes/*.js\",\"when\":\"store\\\\.expenses\",\"require\":\"deletedAt\"}",
+    "created_at": "2026-12-01T07:14:34.67Z",
+    "promoted_to_kb_at": "2026-12-01T07:14:34.69868Z"
+   },
+   {
+    "id": "528e0177-623a-40e1-a93b-55f787e3e9d8",
+   

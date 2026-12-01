@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Meko } from '../src/meko.js';
+import { codify, writeStubs, drift } from '../src/init.js';
+import { review } from '../src/review.js';
+import { proposeDecision, approveDecisions } from '../src/learn.js';
+import { git } from '../src/git.js';
+import { fakeMeko } from './fake-meko.js';
+
+function repo() {
+  const dir = mkdtempSync(join(tmpdir(), 'ratchet-test-'));
+  cpSync(new URL('../demo/tiny-ledger', import.meta.url).pathname, dir, { recursive: true });
+  git(dir, 'init', '-q', '--template=');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'base');
+  return dir;
+}
+
+test('init codifies the standards into one datapack and writes pointer files, not rulebooks', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload });
+  const cfg = await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  assert.equal(cfg.datapack_name, 'ratchet/tiny-ledger');
+  assert.equal(cfg.rules.length, 10);
+  assert.equal(cfg.files.length, 3);
+  assert.ok(JSON.parse(readFileSync(join(dir, '.ratchet.json'), 'utf8')).datapack_id);
+  const files = writeStubs(dir, cfg, ['claude', 'kiro', 'codex']);
+  assert.deepEqual(files, ['CLAUDE.md', '.kiro/steering/team-context.md', 'AGENTS.md']);
+  const stub = readFileSync(join(dir, 'CLAUDE.md'), 'utf8');
+  assert.ok(stub.includes(cfg.datapack_id) && stub.includes('context_search'));
+  assert.ok(!stub.includes('"id":"R1"'), 'a pointer, not a copy of the rules');
+  // Doing it again finds the same datapack.
+  const again = await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  assert.equal(again.datapack_id, cfg.datapack_id);
+});
+
+test('review blocks approved rules, warns on proposed decisions, and saves its trace', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, agentId: 'ratchet:tiny-ledger' });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  writeFileSync(join(dir, 'src/routes/members.js'), `import { randomUUID } from 'node:crypto';\nimport { send } from '../lib/send.js';\nexport const routes = [{ method: 'GET', path: '/members', handler: async () => { console.log('hi'); return send(200, { items: [randomUUID()] }); } }];\n`);
+
+  const conv = await meko.conversation('session');
+  const { memoryId } = await proposeDecision(meko, { id: 'D1', title: 'Ids come from newId()', text: 'Use newId() for ids, never randomUUID.', check: { files: 'src/**/*.js', exclude: 'src/lib/id.js', forbid: 'randomUUID' }, conversationId: conv });
+
+  const r1 = await review(meko, { cwd: dir, title: 'members' });
+  assert.equal(r1.verdict, 'CHANGES REQUESTED');
+  assert.deepEqual(r1.blocking.map((v) => v.rule).sort(), ['R2', 'R7']);
+  assert.deepEqual(r1.warnings.map((v) => v.rule), ['D1']);
+  const turn = f.state.turns.at(-1);
+  assert.equal(turn.metadata.kind, 'review');
+  assert.ok(turn.reasoning && turn.plan.length === 3);
+  assert.ok(turn.metadata.rules_used.some((u) => u.id === 'R2' && u.from === 'knowledge'));
+  assert.ok(f.state.artifacts.has(r1.artifact.content_hash));
+  assert.ok(r1.tokens.searches >= 2 && r1.tokens.sent > 0);
+
+  await approveDecisions(meko, conv, [memoryId]);
+  const r2 = await review(meko, { cwd: dir, title: 'members again' });
+  assert.ok(r2.blocking.some((v) => v.rule === 'D1' && v.source.kind === 'promoted_memory'));
+  assert.equal(r2.warnings.length, 0);
+  // The review never stages or commits anything.
+  assert.equal(git(dir, 'status', '--porcelain').trim(), '?? .ratchet.json\n?? src/routes/members.js');
+});
+
+test('drift shows the rules copied into each agent file disagreeing', () => {
+  const dir = repo();
+  writeFileSync(join(dir, 'CLAUDE.md'), readFileSync(join(dir, 'standards/01-coding-standards.md'), 'utf8'));
+  writeFileSync(join(dir, 'AGENTS.md'), readFileSync(new URL('../demo/silo/AGENTS.md', import.meta.url), 'utf8'));
+  const d = drift(dir);
+  assert.deepEqual(d.files, ['CLAUDE.md', 'AGENTS.md']);
+  assert.deepEqual(d.rows.filter((r) => r.missing.includes('AGENTS.md')).map((r) => r.id), ['R4', 'R6', 'R7', 'R8', 'R9', 'R10']);
+  assert.equal(d.drifted, 6);
+});

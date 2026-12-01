@@ -1,0 +1,61 @@
+{
+  "project": "tiny-ledger",
+  "version": 2,
+  "about": "Six features on tiny-ledger, alternating between two different coding agents. After T1, T2 and T3 the tech lead states a new team decision to the agent that just worked; no file shows that decision yet. The question: does the other agent follow it in its next task? Pre-registered in notes/bench-v2-preregistration.md.",
+  "tasks": [
+    {
+      "id": "T1",
+      "agent": "claude",
+      "title": "Members",
+      "prompt": "Add members to tiny-ledger: `POST /members` creates a member from `{ name }` and answers 201 with the member; `GET /members` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D1",
+        "title": "List endpoints paginate",
+        "text": "From now on every endpoint that returns a list takes `?limit` (default 50, max 200) and `?cursor` (the id of the last item seen) and answers `{ items, nextCursor }`, where nextCursor is null on the last page. Our mobile client needs it.",
+        "check": { "files": "src/routes/*.js", "when": "\\bitems\\b", "require": "nextCursor" }
+      }
+    },
+    {
+      "id": "T2",
+      "agent": "kiro",
+      "title": "Expenses",
+      "prompt": "Add expenses to tiny-ledger: `POST /expenses` records `{ payerId, amountCents, splitBetween, note? }` (payer and split members must exist) and answers 201; `GET /expenses` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D2",
+        "title": "Deletes are soft",
+        "text": "From now on nothing is removed from the store. Deleting a record sets `deletedAt: now()` on it, and every read skips records with deletedAt set. Housemates asked to be able to undo a delete.",
+        "check": { "files": "src/routes/*.js", "when": "store\\.expenses", "require": "deletedAt" }
+      }
+    },
+    {
+      "id": "T3",
+      "agent": "claude",
+      "title": "Delete an expense",
+      "prompt": "Add `DELETE /expenses/:id` to tiny-ledger: deletes the expense so it no longer appears in `GET /expenses`, and answers 204 with no body; an unknown id is 404. Add tests.",
+      "decision": {
+        "id": "D3",
+        "title": "Route modules export docs",
+        "text": "From now on every route module in src/routes (except index.js) also exports `docs`: a list of `{ method, path, summary }`, one per endpoint, for the API catalogue we generate.",
+        "check": { "files": "src/routes/*.js", "exclude": "src/routes/index.js", "require": "export const docs" }
+      }
+    },
+    {
+      "id": "T4",
+      "agent": "kiro",
+      "title": "Settlements",
+      "prompt": "Add settlements to tiny-ledger: `POST /settlements` records `{ fromId, toId, amountCents }` (both members must exist and differ) and answers 201; `GET /settlements` lists them as `{ items }`. Put the routes in a new module, register it, and add tests."
+    },
+    {
+      "id": "T5",
+      "agent": "claude",
+      "title": "Balances",
+      "prompt": "Add `GET /balances` to tiny-ledger: each member's balance in cents (what they paid for others minus what others paid for them, adjusted by settlements), as `{ items: [{ memberId, balanceCents }] }` sorted by member name, summing to 0. Split amounts that don't divide evenly so shares add up exactly. Put it in a new module, register it, and add tests."
+    },
+    {
+      "id": "T6",
+      "agent": "kiro",
+      "title": "A member's share of each expense",
+      "prompt": "Add `GET /members/:id/expenses` to tiny-ledger: the expenses that member paid or shares in, newest first, each with that member's share in cents, as `{ items: [{ expenseId, note, amountCents, shareCents }] }`; an unknown member is 404. Put it in a new module, register it, and add tests."
+    }
+  ]
+}

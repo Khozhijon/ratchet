@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-01",
+  "chances": 21,
+  "arms": [
+    {
+      "key": "silo",
+      "label": "Before: a rules file per tool",
+      "note": "CLAUDE.md is current, Kiro's AGENTS.md is an old copy, and each decision is written into the told agent's file (the best case for this set-up). v2 run, 3 repeats.",
+      "from": [{ "file": "results/bench-2026-12-01-07-21.json", "condition": "silo" }]
+    },
+    {
+      "key": "meko-0.1",
+      "label": "Ratchet 0.1: agents search Meko",
+      "note": "One datapack; each agent searches it with its own queries. v2 run, 3 repeats, interleaved with silo.",
+      "from": [{ "file": "results/bench-2026-12-01-07-21.json", "condition": "meko" }]
+    },
+    {
+      "key": "meko-0.2",
+      "label": "Ratchet 0.2: + team decision log",
+      "note": "As 0.1, plus a decision log rebuilt in Meko on every approval and fetched first by every agent. Follow-up run, 3 repeats.",
+      "from": [{ "file": "results/bench-2026-12-01-07-54.json", "condition": "meko" }]
+    }
+  ],
+  "notes": [
+    "v2 (silo vs Ratchet 0.1) was pre-registered: notes/bench-v2-preregistration.md. Its answer was no: 17 vs 15 of 21.",
+    "Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.",
+    "An earlier v1 scenario showed no benefit either, because its decisions were already visible in the code: notes/bench-v1-findings.md.",
+    "Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5), reviewer and ground-truth checker in every arm. The checker never asks Meko."
+  ]
+}

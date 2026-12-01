@@ -1,0 +1,53 @@
+silo T1 Claude Code (haiku)
+silo T2 Kiro CLI (claude-haiku-4.5)
+silo T3 Claude Code (haiku)
+silo T4 Kiro CLI (claude-haiku-4.5)
+silo T5 Claude Code (haiku)
+silo T6 Kiro CLI (claude-haiku-4.5)
+datapack ratchet/tiny-ledger-202612010618 = b7ed0a06-3f72-4aac-bb63-b54e6ac3cc0b
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+| | silo | meko |
+|---|---|---|
+| Rule violations on first try | 0 | 3 |
+| …of which broke a decision learned by the other agent | 0 | 1 |
+| Tasks clean on the first try | 6 | 4 |
+| Rework rounds | 0 | 2 |
+| Violations left after rework | 0 | 0 |
+| Tasks with passing tests | 6 | 6 |
+| Claude Code input tokens | 1151338 | 1939560 |
+| Claude Code output tokens | 20243 | 28603 |
+| Claude Code cost (USD, list price) | 0.04 | 0.07 |
+| Kiro credits | 1.71 | 3.04 |
+| Agent calls to Meko (searches) | 0 (0) | 37 (14) |
+| Agent minutes | 4.52 | 6.85 |
+
+### silo
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | — | 0 | 0 | pass |
+| T3 Balances | claude | — | 0 | 0 | pass |
+| T4 Delete an expense | kiro | — | 0 | 0 | pass |
+| T5 Settlements | claude | — | 0 | 0 | pass |
+| T6 A member's share of each expense | kiro | — | 0 | 0 | pass |
+
+### meko
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | — | 0 | 0 | pass |
+| T3 Balances | claude | R4 | 1 | 0 | pass |
+| T4 Delete an expense | kiro | — | 0 | 0 | pass |
+| T5 Settlements | claude | — | 0 | 0 | pass |
+| T6 A member's share of each expense | kiro | R6, D3 | 1 | 0 | pass |
+

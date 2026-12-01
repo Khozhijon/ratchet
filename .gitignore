@@ -1,0 +1,9 @@
+node_modules/
+.meko/
+vendor/
+notes/raw/
+notes/raw/.claude/
+results/*.tmp
+.DS_Store
+.kiro/settings/
+.claude/

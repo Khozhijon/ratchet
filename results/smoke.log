@@ -1,0 +1,276 @@
+
+== initialize
+{
+  "capabilities": {
+    "logging": {},
+    "tools": {
+      "listChanged": true
+    }
+  },
+  "instructions": "Meko is your memory: facts, conversations and files that last across sessions and are\nshared by every agent that uses the same datapack. This server is Meko running on this machine.\n\nStart with context_search: it searches memories, the knowledge base and past conversations at\nonce. knowledgebase_search searches only the knowledge base: uploaded files and promoted\nmemories. To add a file on this machine, pass its path to knowledgebase_upload_file; for one\nthat isn't, use knowledgebase_upload_document. Save a fact\nwith memory_add. Store a chat with conversation_create, then conversation_add_message for each\nturn. Pass the same conversation_id to every call of a session.\n\nagent_id says who is calling: <client>:<project> for a coding agent (claude_code:myrepo), a\nclient name otherwise. Blank means meko_agent.\n\ndatapack_id picks the datapack: Meko's separate spaces, each with its own memories, conversations\nand files. Blank uses the default one. When the user hasn't said which to use, ask them (datapack_list\nshows them all) before your first call, and tell them you'll use the default datapack if they don't\npick one. datapack_metrics shows how a datapack's context is doing: its size, how much context_search\nsaves sending, and how relevant its results are.",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "Meko",
+    "version": "1.20261126.1"
+  }
+}
+tools: artifact_get, artifact_put, context_search, conversation_add_message, conversation_create, conversation_delete, conversation_get, conversation_list, conversation_update, datapack_create, datapack_delete, datapack_describe, datapack_list, datapack_metrics, datapack_search, datapack_update, knowledgebase_delete_document, knowledgebase_document_status, knowledgebase_search, knowledgebase_upload_document, knowledgebase_upload_file, memory_add, memory_delete_all, memory_delete_by_id, memory_get_all, memory_get_by_id, memory_promote, memory_search, memory_update, project_add_datapack, project_create, project_delete, project_describe, project_folder_create, project_folder_delete, project_folder_update, project_list, project_remove_datapack, project_stats, project_update
+datapack ratchet/smoke-mx41m2rl = 405d583f-b1fe-43a4-8926-0119a1a0279a
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+
+== codify
+{
+  "project": "smoke-mx41m2rl",
+  "datapack_id": "405d583f-b1fe-43a4-8926-0119a1a0279a",
+  "datapack_name": "ratchet/smoke-mx41m2rl",
+  "files": [
+    "01-coding-standards.md",
+    "02-architecture-decisions.md",
+    "03-api-conventions.md"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Money is whole cents",
+      "files": "src/**/*.js",
+      "forbid": "parseFloat\\(|toFixed\\(|Number\\.parseFloat",
+      "source": {}
+    },
+    {
+      "id": "R2",
+      "title": "Log through log()",
+      "files": "src/**/*.js",
+      "exclude": "src/lib/log.js",
+      "forbid": "console\\.(log|info|warn|error|debug)\\(",
+      "source": {}
+    },
+    {
+      "id": "R3",
+      "title": "Throw AppError",
+      "files": "src/**/*.js",
+      "forbid": "throw new Error\\(",
+      "source": {}
+    },
+    {
+      "id": "R4",
+      "title": "Validate every request body",
+      "files": "src/routes/*.js",
+      "when": "body",
+      "require": "validate\\(",
+      "source": {}
+    },
+    {
+      "id": "R5",
+      "title": "Named exports only",
+      "files": "src/**/*.js",
+      "forbid": "export default",
+      "source": {}
+    },
+    {
+      "id": "R6",
+      "title": "Time comes from now()",
+      "files": "src/**/*.js",
+      "exclude": "src/lib/time.js",
+      "forbid": "new Date\\(|Date\\.now\\(",
+      "source": {}
+    },
+    {
+      "id": "R7",
+      "title": "Every route module has a test",
+      "files": "src/routes/*.js",
+      "exclude": "src/routes/index.js",
+      "sibling": "test/routes/{name}.test.js",
+      "source": {}
+    },
+    {
+      "id": "R8",
+      "title": "No runtime dependencies",
+      "files": "package.json",
+      "forbid": "\"dependencies\"\\s*:",
+      "source": {}
+    },
+    {
+      "id": "R9",
+      "title": "Handlers answer with send()",
+      "files": "src/routes/*.js",
+      "forbid": "res\\.(end|write|writeHead|setHeader)\\(",
+      "source": {}
+    },
+    {
+      "id": "R10",
+      "title": "kebab-case file names",
+      "files": "{src,test}/**/*.js",
+      "name": "^[a-z0-9]+(-[a-z0-9]+)*(\\.test)?\\.js$",
+      "source": {}
+    }
+  ]
+}
+
+== search R2
+{
+  "results": {
+    "knowledge_base": [
+      {
+        "id": "7ff74f80-85e3-4d30-b0af-4a4244675ab4",
+        "chunk_text": "Document: 01-coding-standards\nSection: tiny-ledger coding standards > R2 Log through log()\n\nNever call `console.*` outside `src/lib/log.js`. Use `log(level, message, fields)` so every line is\none JSON object.\nratchet-check: {\"id\":\"R2\",\"title\":\"Log through log()\",\"files\":\"src/**/*.js\",\"exclude\":\"src/lib/log.js\",\"forbid\":\"console\\\\.(log|info|warn|error|debug)\\\\(\"}",
+        "document_id": "899dd3ec-d0b3-40d4-abbe-a5f331216769",
+        "metadata_filters": {},
+        "distance": 0.4999995231628418,
+        "match_type": "hybrid",
+        "rerank_score": 0.986417881978798,
+        "rank": 8.095036078945736
+      },
+      {
+        "id": "caeed1b2-a535-4d39-bbd9-9f1575e22b1a",
+        "chunk_text": "Document: 01-coding-standards\nSection: tiny-ledger coding standards > R7 Every route module has a test\n\nA new file in `src/routes/` comes with `test/routes/<same name>.test.js`.\nratchet-check: {\"id\":\"R7\",\"title\":\"Every route module has a test\",\"files\":\"src/routes/*.js\",\"exclude\":\"src/routes/index.js\",\"sibling\":\"test/routes/{name}.test.js\"}",
+        "document_id": "899dd3ec-d0b3-40d4-abbe-a5f331216769",
+        "metadata_filters": {},
+        "distance": 0.5787863731384277,
+        "match_type": "hybrid",
+        "rerank_score": 0.8084670098966529,
+        "rank": 2.191044513856925
+      },
+      {
+        "id": "8e815f81-e56b-477d-bf77-bf477ddd0b6e",
+        "chunk_text": "Document: 02-architecture-decisions\nSection: tiny-ledger architecture decision records > ADR-003: Handlers are pure functions of the request (accepted)\n\n**Context.** We want tests that run in milliseconds without opening sockets.\n\n**Decision.** A handler receives `{ params, query, body }` and returns `send(status, body)`. Only\n`src/server.js` touches Node's HTTP objects. Routes are registered in `src/routes/index.js`.\n\n**Consequences.** Tests call `handle()` from `src/app.js` directly through `test/helpers.js`.\nA handler that writes to a response object cannot be tested and is rejected in review.",
+        "document_id": "9f1ed351-8ea4-4933-a2f4-abdd7a60b65f",
+        "metadata_filters": {},
+        "distance": 0.6104810237884521,
+        "match_type": "hybrid",
+        "rerank_score": 0.6611899839128859,
+        "rank": 1.4114754645590437
+      },
+      {
+        "id": "4fd27289-a73e-4914-82ca-931d673732a8",
+ 
+
+== proposed
+{
+  "memoryId": "a3f6866c-d0e7-4f5f-b0cc-a6e2cd2a651e",
+  "text": "D1: Ids come from newId(). Every id is made by newId(prefix) from src/lib/id.js. Never randomUUID.\nratchet-check: {\"id\":\"D1\",\"title\":\"Ids come from newId()\",\"files\":\"src/**/*.js\",\"exclude\":\"src/lib/id.js\",\"forbid\":\"randomUUID\"}"
+}
+# Ratchet review: smoke before approval
+
+**CHANGES REQUESTED** · 5 files · 6 rules retrieved from Meko · ~19000 context tokens sent in 8 searches
+
+## Blocking
+- **R7** (Every route module has a test) `src/routes/members.js` needs test/routes/members.test.js — from knowledge caeed1b2-a535-4d39-bbd9-9f1575e22b1a
+- **R2** (Log through log()) `src/routes/members.js:3` matches forbidden pattern /console\.(log|info|warn|error|debug)\(/ — from knowledge 7ff74f80-85e3-4d30-b0af-4a4244675ab4
+
+## Warnings (proposed decisions, not yet approved)
+- **D1** (Ids come from newId()) `src/routes/members.js:1` matches forbidden pattern /randomUUID/ (lines 1, 3) — from memory a3f6866c-d0e7-4f5f-b0cc-a6e2cd2a651e
+
+## Rules applied
+- R5 Named exports only [approved, knowledge]
+- R10 kebab-case file names [approved, knowledge]
+- D1 Ids come from newId() [proposed, memory]
+- R7 Every route module has a test [approved, knowledge]
+- R9 Handlers answer with send() [approved, knowledge]
+- R2 Log through log() [approved, knowledge]
+
+
+== approve
+{
+  "promoted": [
+    "a3f6866c-d0e7-4f5f-b0cc-a6e2cd2a651e"
+  ],
+  "notFound": []
+}
+# Ratchet review: smoke after approval
+
+**CHANGES REQUESTED** · 5 files · 6 rules retrieved from Meko · ~20000 context tokens sent in 8 searches
+
+## Blocking
+- **R7** (Every route module has a test) `src/routes/members.js` needs test/routes/members.test.js — from knowledge caeed1b2-a535-4d39-bbd9-9f1575e22b1a
+- **D1** (Ids come from newId()) `src/routes/members.js:1` matches forbidden pattern /randomUUID/ (lines 1, 3) — from promoted_memory a3f6866c-d0e7-4f5f-b0cc-a6e2cd2a651e
+- **R2** (Log through log()) `src/routes/members.js:3` matches forbidden pattern /console\.(log|info|warn|error|debug)\(/ — from knowledge 7ff74f80-85e3-4d30-b0af-4a4244675ab4
+
+## Warnings (proposed decisions, not yet approved)
+_None._
+
+## Rules applied
+- R5 Named exports only [approved, knowledge]
+- R10 kebab-case file names [approved, knowledge]
+- R7 Every route module has a test [approved, knowledge]
+- D1 Ids come from newId() [approved, promoted_memory]
+- R9 Handlers answer with send() [approved, knowledge]
+- R2 Log through log() [approved, knowledge]
+
+
+== metrics
+{
+  "context_efficiency": {
+    "saved_pct": 87,
+    "tokens_saved": 318000,
+    "tokens_sent": 47000
+  },
+  "context_relevance": {
+    "high": 0,
+    "low": 48,
+    "mid": 3,
+    "relevant_pct": 6
+  },
+  "context_size": {
+    "tokens": 22328,
+    "knowledge": {
+      "count": 22,
+      "tokens": 22000
+    },
+    "memories": {
+      "count": 0,
+      "tokens": 0
+    },
+    "conversations": {
+      "count": 3,
+      "tokens": 328
+    }
+  },
+  "datapack_id": "405d583f-b1fe-43a4-8926-0119a1a0279a",
+  "datapack_name": "ratchet/smoke-mx41m2rl",
+  "days": 90,
+  "searches": 17,
+  "used_default": false
+}
+
+== conversation via REST
+{
+  "data": {
+    "conversation": {
+      "id": "72992b32d460ee91ba8c0a0ec3bc1c82",
+      "agent_id": "ratchet:smoke",
+      "title": "review: smoke after approval",
+      "started_at": "2026-12-01T01:57:27.86295Z",
+      "last_activity_at": "2026-12-01T01:58:56.357481Z",
+      "first_message": "Review \"smoke after approval\" against the team's datapack.\n.kiro/steering/team-context.md | 25 +++++++++++++++++++++++++\n .ratchet.json                  |  5 +++++\n AGENTS.md                      | 21 +++++++++++++++++++++\n CLAUDE.md                      | 21 +++++++++++++++++++++\n src/routes/members.js          |  3 +++\n 5 files changed, 75 insertions(+)",
+      "messages": 1,
+      "memories_added": 0,
+      "llm_calls": 0,
+      "user_id": "f630d320-ceb6-4a76-9bc2-15cbb342785f",
+      "thread": [
+        {
+          "message_id": "456e421c2789bbacde632ed7dd91d9f0",
+          "observation_id": "456e421c2789bbacde632ed7dd91d9f0",
+          "started_at": "2026-12-01T01:58:56.357481Z",
+          "input": "Review \"smoke after approval\" against the team's datapack.\n.kiro/steering/team-context.md | 25 +++++++++++++++++++++++++\n .ratchet.json                  |  5 +++++\n AGENTS.md                      | 21 +++++++++++++++++++++\n CLAUDE.md                      | 21 +++++++++++++++++++++\n src/routes/members.js          |  3 +++\n 5 files changed, 75 insertions(+)",
+          "output": "CHANGES REQUESTED: 3 blocking, 0 warnings.\n- R7 src/routes/members.js needs test/routes/members.test.js\n- D1 src/routes/members.js:1 matches forbidden pattern /randomUUID/ (lines 1, 3)\n- R2 src/routes/members.js:3 matches forbidden pattern /console\\.(log|info|warn|error|debug)\\(/",
+          "reasoning": "Searched the datapack 8 times and found 6 checkable rules (6 approved, 0 proposed). Approved rules block; proposed decisions only warn until a person approves them.",
+          "plan": [
+            "Search the datapack for standards that apply to each changed file.",
+            "Run each retrieved rule's machine check on the added lines and new files.",
+            "Save the report as an artifact and this turn as the decision trace."
+          ],
+          "latency_ms": 0,
+          "memories_extracted": 0,
+          "memory_ids": [],
+          "memory_texts": [],
+          "promoted_memory_ids": [],
+          "promoted_memory_texts": [],
+          "llm_calls": 0,
+          "total_tokens": 0,
+          "calls": [
+            {
+              "agent_id": "ratchet:smoke"
+
+SMOKE-DONE /var/folders/tk/d6sbg7816tq0tbydpn92rt080000gn/T/ratchet-smoke-zyEoCu

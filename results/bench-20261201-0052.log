@@ -1,0 +1,25 @@
+datapack ratchet/tiny-ledger-202612010552 = 463fcddf-380e-4941-926f-e08e72826bae
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+| | meko |
+|---|---|
+| Rule violations on first try | 0 |
+| …of which broke a decision learned by the other agent | 0 |
+| Tasks clean on the first try | 1 |
+| Rework rounds | 0 |
+| Violations left after rework | 0 |
+| Tasks with passing tests | 1 |
+| Claude Code input tokens | 262891 |
+| Claude Code output tokens | 5537 |
+| Claude Code cost (USD, list price) | 0.01 |
+| Kiro credits | — |
+| Agent minutes | 1.17 |
+
+### meko
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+

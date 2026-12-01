@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// ratchet: one memory for every coding agent, kept in Meko.
+import { parseArgs } from 'node:util';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Meko, mekoTarget } from '../src/meko.js';
+import { codify, writeStubs, drift, loadConfig } from '../src/init.js';
+import { review } from '../src/review.js';
+import { proposeDecision, approveDecisions, pendingDecisions, publishDecisionLog } from '../src/learn.js';
+import { runCondition, renderResults } from '../src/bench.js';
+import { claudeAgent, kiroAgent } from '../src/agents.js';
+
+const HELP = `ratchet: teach a standard once; every coding agent follows it.
+
+  ratchet init --project <name> [--standards standards] [--agents claude,kiro,codex]
+      Create the project's Meko datapack, upload its standards and ADRs, write a short
+      pointer file for each agent (CLAUDE.md, AGENTS.md, .kiro/steering) instead of a rulebook.
+  ratchet drift
+      Show how the rules copied into each agent's file have drifted apart (the "before").
+  ratchet review [--base HEAD] [--title t]
+      Check the working change against the datapack. Exit 1 if an approved rule is broken.
+  ratchet learn --id D7 --title t --text t [--check '{"files":"src/**","forbid":"..."}'] [--agent a]
+      Save a decision made in a session; every agent finds it at once, as a proposal.
+  ratchet pending | ratchet approve <memory-id>...
+      List proposed decisions; a person approves them into the shared knowledge base.
+  ratchet trace <conversation-id>
+      Show a conversation's turns: reasoning, plan, and the Meko calls behind each.
+  ratchet metrics
+      The datapack's context size, token efficiency and relevance, from Meko.
+  ratchet bench [--conditions silo,meko] [--scenario scenario.json] [--repeat 3] [--tasks T1,T2] [--out results] [--claude-model haiku] [--kiro-model claude-haiku-4.5]
+      Run the before/after benchmark on the tiny-ledger demo.
+
+Meko: MEKO_URL (default http://127.0.0.1:7777), MEKO_TOKEN or MEKO_HOME/client.token.`;
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const { values: o, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    project: { type: 'string' }, standards: { type: 'string', default: 'standards' }, agents: { type: 'string', default: 'claude,kiro,codex' },
+    base: { type: 'string', default: 'HEAD' }, title: { type: 'string' }, id: { type: 'string' }, text: { type: 'string' }, check: { type: 'string' },
+    agent: { type: 'string' }, conditions: { type: 'string', default: 'silo,meko' }, tasks: { type: 'string' }, out: { type: 'string', default: 'results' }, scenario: { type: 'string', default: 'scenario.json' }, repeat: { type: 'string', default: '1' },
+    'claude-model': { type: 'string', default: 'haiku' }, 'kiro-model': { type: 'string', default: 'claude-haiku-4.5' }, keep: { type: 'boolean' }, 'no-decision-log': { type: 'boolean' },
+    json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+  },
+});
+const [cmd, ...rest] = positionals;
+const cwd = process.cwd();
+const say = (...a) => console.log(...a);
+
+function client() {
+  const cfg = loadConfig(cwd);
+  return new Meko({ datapackId: cfg?.datapack_id || '', agentId: o.agent || 'ratchet:' + (cfg?.project || 'cli') });
+}
+
+/** LOAD_LIMIT=15: before each task, wait while the 5-minute load average is at or over the limit. */
+async function waitForCoolMachine() {
+  const limit = Number(process.env.LOAD_LIMIT);
+  if (!limit) return;
+  const { loadavg } = await import('node:os');
+  while (loadavg()[1] >= limit) {
+    say(`  5-min load ${loadavg()[1].toFixed(1)} >= ${limit}, waiting`);
+    await new Promise((r) => setTimeout(r, 120_000));
+  }
+}
+
+async function main() {
+  if (!cmd || o.help) return say(HELP);
+  if (cmd === 'init') {
+    if (!o.project) throw new Error('--project is required');
+    const meko = client();
+    const cfg = await codify(meko, { cwd, project: o.project, standardsDir: o.standards, log: say });
+    const files = writeStubs(cwd, cfg, o.agents.split(','));
+    say(`${cfg.files.length} files, ${cfg.rules.length} checkable rules in ${cfg.datapack_name}. Wrote ${files.join(', ')}.`);
+    say('Connect your agents to Meko: meko agent connect claude; meko agent connect kiro');
+    return;
+  }
+  if (cmd === 'drift') {
+    const d = drift(cwd);
+    if (o.json) return say(JSON.stringify(d, null, 2));
+    say(`Rules files: ${d.files.join(', ') || 'none'}`);
+    for (const r of d.rows) say(`${r.id.padEnd(4)} ${r.title.padEnd(34)} ${r.missing.length ? 'missing from ' + r.missing.join(', ') : 'in all'}${r.conflicting ? ' · CONFLICTING versions' : ''}`);
+    say(`${d.drifted} of ${d.rows.length} rules have drifted.`);
+    return;
+  }
+  if (cmd === 'review') {
+    const r = await review(client(), { cwd, base: o.base, title: o.title || 'working change' });
+    say(r.report);
+    say(`trace: ratchet trace ${r.conversationId}`);
+    process.exitCode = r.blocking.length ? 1 : 0;
+    return;
+  }
+  if (cmd === 'learn') {
+    const meko = client();
+    if (!o.id || !o.title || !o.text) throw new Error('--id, --title and --text are required');
+    const conv = await meko.conversation(`decision ${o.id}: ${o.title}`, { kind: 'decision' });
+    const r = await proposeDecision(meko, { id: o.id, title: o.title, text: o.text, check: o.check ? JSON.parse(o.check) : undefined, conversationId: conv });
+    say(`Proposed ${o.id} as memory ${r.memoryId}. Every agent finds it now; approve it with: ratchet approve ${r.memoryId}`);
+    return;
+  }
+  if (cmd === 'pending') {
+    const meko = client();
+    const conv = await meko.conversation('pending decisions', { kind: 'pending' });
+    for (const m of await pendingDecisions(meko, conv)) say(`${m.id}  ${m.agent}  ${m.text.split('\n')[0]}`);
+    return;
+  }
+  if (cmd === 'approve') {
+    const meko = client();
+    const conv = await meko.conversation('approve decisions', { kind: 'approve' });
+    const r = await approveDecisions(meko, conv, rest);
+    say(`Approved (promoted to shared knowledge): ${r.promoted.join(', ') || 'none'}${r.notFound.length ? '; not found: ' + r.notFound.join(', ') : ''}`);
+    const logDoc = await publishDecisionLog(meko, conv, { log: say });
+    say(`Team decision log rebuilt: ${logDoc.count} decisions.`);
+    return;
+  }
+  if (cmd === 'trace') {
+    const meko = client();
+    const t = await meko.rest(`/datapacks/${meko.datapackId}/conversations/${rest[0]}`);
+    const conv = t.data?.conversation || t;
+    say(`${conv.title || ''} (${conv.agent_id || ''})`);
+    for (const turn of conv.thread || conv.turns || []) {
+      say(`\n> ${String(turn.input).split('\n')[0]}\n< ${String(turn.output).split('\n')[0]}`);
+      if (turn.reasoning) say(`  why: ${turn.reasoning}`);
+      for (const p of turn.plan || []) say(`  - ${p}`);
+      for (const c of turn.calls || []) say(`  meko ${c.tool || c.tool_name || ''} ${c.duration_ms ?? c.ms ?? ''}ms ${c.ok === false || c.success === false ? 'FAILED' : ''}`);
+    }
+    return;
+  }
+  if (cmd === 'metrics') return say(JSON.stringify(await client().metrics(), null, 2));
+  if (cmd === 'bench') {
+    const agents = { claude: claudeAgent({ model: o['claude-model'] }), kiro: kiroAgent({ model: o['kiro-model'] }) };
+    const results = [];
+    const reps = Math.max(1, Number(o.repeat) || 1);
+    // Repeats are interleaved (silo, meko, silo, meko...) so a slow or noisy hour hits both set-ups.
+    for (let rep = 1; rep <= reps; rep++) for (const condition of o.conditions.split(',')) {
+      if (reps > 1) say(`--- repeat ${rep} of ${reps}: ${condition}`);
+      results.push({ ...(await runCondition({
+        demoDir: join(root, 'demo'), agents, condition, keep: o.keep, log: say,
+        tasks: o.tasks?.split(','),
+        mekoFactory: () => new Meko({ agentId: 'ratchet_bench:tiny-ledger' }),
+        mekoTarget: mekoTarget(),
+        beforeTask: waitForCoolMachine,
+        scenario: o.scenario,
+        decisionLog: !o['no-decision-log'],
+      })), ...(reps > 1 ? { rep } : {}) });
+    }
+    mkdirSync(o.out, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    writeFileSync(join(o.out, `bench-${stamp}.json`), JSON.stringify({ at: new Date().toISOString(), scenario: o.scenario, repeats: reps, models: { claude: o['claude-model'], kiro: o['kiro-model'] }, results }, null, 2));
+    const md = renderResults(results);
+    writeFileSync(join(o.out, `bench-${stamp}.md`), md);
+    say(md);
+    return;
+  }
+  throw new Error(`unknown command ${cmd}\n\n${HELP}`);
+}
+
+main().catch((e) => {
+  console.error(`ratchet: ${e.message}`);
+  process.exitCode = 2;
+});

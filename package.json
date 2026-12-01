@@ -1,0 +1,15 @@
+{
+  "name": "ratchet-meko",
+  "version": "0.1.0",
+  "description": "One memory for every coding agent: team standards and learned decisions in a Meko datapack, followed by Claude Code and Kiro CLI, enforced by a review agent.",
+  "type": "module",
+  "bin": { "ratchet": "bin/ratchet.js" },
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "bench": "node bin/ratchet.js bench --out results",
+    "site": "node scripts/build-site.js"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT",
+  "author": "Khozhijon"
+}

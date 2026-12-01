@@ -1,0 +1,12 @@
+{
+  "name": "tiny-ledger",
+  "version": "0.1.0",
+  "description": "A shared-expenses API for flatmates. The demo project Ratchet's agents build features in.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test 'test/**/*.test.js'"
+  },
+  "license": "Apache-2.0"
+}

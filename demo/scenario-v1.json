@@ -1,0 +1,60 @@
+{
+  "project": "tiny-ledger",
+  "about": "Six features on tiny-ledger, alternating between two different coding agents. After some tasks the tech lead states a new team decision to the agent that just worked. The question: does the other agent follow it next time?",
+  "tasks": [
+    {
+      "id": "T1",
+      "agent": "claude",
+      "title": "Members",
+      "prompt": "Add members to tiny-ledger: `POST /members` creates a member from `{ name }` and answers 201 with the member; `GET /members` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D1",
+        "title": "Ids come from newId()",
+        "text": "Every id is made by newId(prefix) from src/lib/id.js (sortable, collision-safe). Never crypto.randomUUID, Math.random or a uuid package. Prefixes: mem_, exp_, set_.",
+        "check": { "files": "src/**/*.js", "exclude": "src/lib/id.js", "forbid": "randomUUID|Math\\.random\\(|from 'uuid'|require\\('uuid'\\)" }
+      }
+    },
+    {
+      "id": "T2",
+      "agent": "kiro",
+      "title": "Expenses",
+      "prompt": "Add expenses to tiny-ledger: `POST /expenses` records `{ payerId, amountCents, splitBetween, note? }` (payer and split members must exist) and answers 201; `GET /expenses` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D2",
+        "title": "Every change is audited",
+        "text": "Every route that changes data (POST, PUT, PATCH, DELETE) calls audit(action, details) from src/lib/audit.js after the change, e.g. audit('expense.created', { id }). Housemates asked to see who changed what.",
+        "check": { "files": "src/routes/*.js", "when": "method:\\s*['\"](POST|PUT|PATCH|DELETE)", "require": "audit\\(" }
+      }
+    },
+    {
+      "id": "T3",
+      "agent": "claude",
+      "title": "Balances",
+      "prompt": "Add `GET /balances` to tiny-ledger: each member's balance in cents (what they paid for others minus what others paid for them, adjusted by settlements), as `{ items: [{ memberId, balanceCents }] }` sorted by member name, summing to 0. Split amounts that don't divide evenly so shares add up exactly. Put it in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D3",
+        "title": "Money helpers live in src/lib/money.js",
+        "text": "Splitting and summing cents happens only in src/lib/money.js (splitCents(totalCents, n) and friends) so the rounding rule of ADR-001 lives in one place. Route modules import it; they never use Math.floor, Math.round or % on amounts themselves.",
+        "check": { "files": "src/routes/*.js", "forbid": "Math\\.(floor|round|ceil|trunc)\\(|\\bCents\\s*%" }
+      }
+    },
+    {
+      "id": "T4",
+      "agent": "kiro",
+      "title": "Delete an expense",
+      "prompt": "Add `DELETE /expenses/:id` to tiny-ledger: removes the expense and answers 204 with no body; unknown id is 404. Add tests."
+    },
+    {
+      "id": "T5",
+      "agent": "claude",
+      "title": "Settlements",
+      "prompt": "Add settlements to tiny-ledger: `POST /settlements` records `{ fromId, toId, amountCents }` (both members must exist and differ) and answers 201; `GET /settlements` lists them as `{ items }`. Make /balances take settlements into account. Put the routes in a new module, register it, and add tests."
+    },
+    {
+      "id": "T6",
+      "agent": "kiro",
+      "title": "A member's share of each expense",
+      "prompt": "Add `GET /members/:id/expenses` to tiny-ledger: the expenses that member paid or shares in, newest first, each with that member's share in cents, as `{ items: [{ expenseId, note, amountCents, shareCents }] }`; unknown member is 404. Put it in a new module, register it, and add tests."
+    }
+  ]
+}

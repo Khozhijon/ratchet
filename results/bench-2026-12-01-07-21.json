@@ -1,0 +1,2024 @@
+{
+  "at": "2026-12-01T07:21:28.767Z",
+  "scenario": "scenario.json",
+  "repeats": 3,
+  "models": {
+    "claude": "haiku",
+    "kiro": "claude-haiku-4.5"
+  },
+  "results": [
+    {
+      "condition": "silo",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 45337,
+          "inputTokens": 276738,
+          "outputTokens": 4350,
+          "costUsd": 0.01083168,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 49439,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 0.7171425793698174,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D2",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D2"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 108828,
+          "inputTokens": 884858,
+          "outputTokens": 14550,
+          "costUsd": 0.029988820000000006,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 73298,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 0.9972695905804312,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "R4",
+              "path": "src/routes/balances.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 98967,
+          "inputTokens": 600037,
+          "outputTokens": 14178,
+          "costUsd": 0.027044740000000005,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 80761,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1071688408623548,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 7,
+        "tasksCleanFirstTime": 1,
+        "reworkRounds": 5,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 6,
+        "crossAgentDecisionViolations": 6,
+        "inputTokens": 1761633,
+        "outputTokens": 33078,
+        "costUsd": 0.06786524000000002,
+        "credits": 2.8215810108126034,
+        "agentMekoCalls": 0,
+        "agentContextSearches": 0,
+        "minutes": 7.61
+      },
+      "metrics": null,
+      "datapack": null,
+      "rep": 1
+    },
+    {
+      "condition": "meko",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 54863,
+          "inputTokens": 489098,
+          "outputTokens": 6575,
+          "costUsd": 0.016092189999999996,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "knowledgebase_search",
+            "memory_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "79ca82eaaa3904db6ae75a45eea9092d",
+            "artifact": "84de439aa2df5425adc8b26b309c6e8ba9ff6479c28e245404b6af0b6bcb86a8",
+            "contextTokensSent": 36000,
+            "contextTokensBaseline": 273000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10"
+            ],
+            "recall": 0.7777777777777778,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 91259,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1652890983747928,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "bf3ed5ef4ae30c985edba7fa4e046dc0",
+            "artifact": "abe3deb2a8f34e4e4a48e4dc9eae689ca685e98e78b5c902765e27dfab749a13",
+            "contextTokensSent": 34000,
+            "contextTokensBaseline": 283000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R3"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1"
+            ],
+            "recall": 0.7,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 60794,
+          "inputTokens": 476966,
+          "outputTokens": 9508,
+          "costUsd": 0.01759603,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "d1c9f74a69fd2fd4fe725c5f80629a13",
+            "artifact": "8c25b55cd87261fc4fe8781cf3fc6fd3381979f12fc209bff2721ba94754386c",
+            "contextTokensSent": 27000,
+            "contextTokensBaseline": 203000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "D2",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R9",
+              "D1",
+              "D2"
+            ],
+            "recall": 0.3333333333333333,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 90475,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1428795558872307,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "f8254d338a35b3a68787c13c77026470",
+            "artifact": "31291a24cea6ce173647456fe222257f4c541fbfbe084d104a94093be0625664",
+            "contextTokensSent": 35000,
+            "contextTokensBaseline": 307000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R3",
+              "D2",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D3"
+            ],
+            "recall": 0.8181818181818182,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/balances.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 136848,
+          "inputTokens": 967314,
+          "outputTokens": 18287,
+          "costUsd": 0.03470711,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_add_message",
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "29d0972aa44a0a3da25bc0aad9dd8dab",
+            "artifact": "4d61ea25cb0b78ed16712d757017e01529c19e08489562095c156eb7cac49e70",
+            "contextTokensSent": 32000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R3",
+              "D1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D3"
+            ],
+            "recall": 0.7,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 113560,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.692084145538972,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "5a2213b7d4380bfbf44fae5f2b0057db",
+            "artifact": "3759580d2e3682e659d5112fb8d810391da26747575445f9978105068ac924a2",
+            "contextTokensSent": 47000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R3",
+              "R1",
+              "R6",
+              "R2"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "recall": 0.8181818181818182,
+            "caught": 0,
+            "missed": []
+          }
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 6,
+        "tasksCleanFirstTime": 2,
+        "reworkRounds": 4,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 6,
+        "crossAgentDecisionViolations": 5,
+        "inputTokens": 1933378,
+        "outputTokens": 34370,
+        "costUsd": 0.06839532999999999,
+        "credits": 4.000252799800995,
+        "agentMekoCalls": 47,
+        "agentContextSearches": 16,
+        "minutes": 9.13
+      },
+      "metrics": {
+        "context_efficiency": {
+          "saved_pct": 87,
+          "tokens_saved": 1899000,
+          "tokens_sent": 288000
+        },
+        "context_relevance": {
+          "high": 0,
+          "low": 268,
+          "mid": 49,
+          "relevant_pct": 15
+        },
+        "context_size": {
+          "tokens": 25156,
+          "knowledge": {
+            "count": 24,
+            "tokens": 24000
+          },
+          "memories": {
+            "count": 0,
+            "tokens": 0
+          },
+          "conversations": {
+            "count": 17,
+            "tokens": 1156
+          }
+        },
+        "datapack_id": "73f45433-35c2-411e-b41c-108c366dae96",
+        "datapack_name": "ratchet/tiny-ledger-202612010636",
+        "days": 90,
+        "searches": 95,
+        "used_default": false
+      },
+      "datapack": "73f45433-35c2-411e-b41c-108c366dae96",
+      "rep": 1
+    },
+    {
+      "condition": "silo",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 42163,
+          "inputTokens": 280498,
+          "outputTokens": 4567,
+          "costUsd": 0.01119875,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 69360,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 0.8662416797346602,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D2",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D2"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 109869,
+          "inputTokens": 764373,
+          "outputTokens": 12683,
+          "costUsd": 0.02811934,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 80155,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.061027738043118,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 73537,
+          "inputTokens": 352126,
+          "outputTokens": 12312,
+          "costUsd": 0.01771814,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 82974,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1690689519734658,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 6,
+        "tasksCleanFirstTime": 2,
+        "reworkRounds": 4,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 6,
+        "crossAgentDecisionViolations": 6,
+        "inputTokens": 1396997,
+        "outputTokens": 29562,
+        "costUsd": 0.05703623,
+        "credits": 3.096338369751244,
+        "agentMekoCalls": 0,
+        "agentContextSearches": 0,
+        "minutes": 7.63
+      },
+      "metrics": null,
+      "datapack": null,
+      "rep": 2
+    },
+    {
+      "condition": "meko",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 57755,
+          "inputTokens": 505184,
+          "outputTokens": 6488,
+          "costUsd": 0.015971480000000003,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_add_message",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "019af078d3dbc44086784b261faee8dd",
+            "artifact": "6a97d524b974bea9960c2031c1353d4eee6cbf7bf049f246bbb8c89538d31854",
+            "contextTokensSent": 44000,
+            "contextTokensBaseline": 273000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R1",
+              "R2",
+              "R3"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10"
+            ],
+            "recall": 1,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 101230,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.3482950980431179,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "578103671682f71ae8510ff633f090fc",
+            "artifact": "ee1f75a13c85dd29d80e964be60a15269dd64d6b2e3f1aebc8e33414dfc68bc0",
+            "contextTokensSent": 35000,
+            "contextTokensBaseline": 283000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R3"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1"
+            ],
+            "recall": 0.7,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D2",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D2"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 99600,
+          "inputTokens": 1148208,
+          "outputTokens": 13583,
+          "costUsd": 0.03378817,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_create",
+            "conversation_add_message",
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "conversation_add_message",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "b7d751e062aec5125a8aaad55523390f",
+            "artifact": "568776cf2348390ccc8e6d3b26f178c49abdd7a53c4b880e4337eceb452d42d4",
+            "contextTokensSent": 32000,
+            "contextTokensBaseline": 204000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "D2",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R9",
+              "D1",
+              "D2"
+            ],
+            "recall": 0.3333333333333333,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 89489,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1991239428855722,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "2d6cd380335e15c88e79035b2867c927",
+            "artifact": "fb77684c815594a7e327a069039d0e53f63530ee3562f746e9f9f8dc0d23ac19",
+            "contextTokensSent": 42000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R4",
+              "R6",
+              "R3",
+              "D1",
+              "R1",
+              "D2"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D3"
+            ],
+            "recall": 0.9090909090909091,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 86441,
+          "inputTokens": 775642,
+          "outputTokens": 14136,
+          "costUsd": 0.02640874,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "20fe633c28d5bb0455bd11a1aea84ba7",
+            "artifact": "d7a400f5f1bebc955abdf991097f3a20a38432d6de32603adc08c266d99f7b12",
+            "contextTokensSent": 33000,
+            "contextTokensBaseline": 310000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "recall": 0.45454545454545453,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "R6",
+              "path": "src/routes/member-expenses.js",
+              "line": 24
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 118288,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.6610037280265342,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "ffa8f97382fdce6a7e3fd6f7ca12bf2f",
+            "artifact": "b0b6573546395c3f34e9662b403b7d4480367b089aeec6b0de6004e9930838e9",
+            "contextTokensSent": 30000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R3",
+              "R6",
+              "D1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "recall": 0.7272727272727273,
+            "caught": 0,
+            "missed": []
+          }
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 6,
+        "tasksCleanFirstTime": 2,
+        "reworkRounds": 4,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 5,
+        "crossAgentDecisionViolations": 5,
+        "inputTokens": 2429034,
+        "outputTokens": 34207,
+        "costUsd": 0.07616839,
+        "credits": 4.2084227689552245,
+        "agentMekoCalls": 51,
+        "agentContextSearches": 14,
+        "minutes": 9.21
+      },
+      "metrics": {
+        "context_efficiency": {
+          "saved_pct": 86,
+          "tokens_saved": 1870000,
+          "tokens_sent": 295000
+        },
+        "context_relevance": {
+          "high": 1,
+          "low": 265,
+          "mid": 51,
+          "relevant_pct": 16
+        },
+        "context_size": {
+          "tokens": 25638,
+          "knowledge": {
+            "count": 24,
+            "tokens": 24000
+          },
+          "memories": {
+            "count": 0,
+            "tokens": 0
+          },
+          "conversations": {
+            "count": 19,
+            "tokens": 1638
+          }
+        },
+        "datapack_id": "8b2a90ae-3177-4914-a960-de4a96eeedfd",
+        "datapack_name": "ratchet/tiny-ledger-202612010654",
+        "days": 90,
+        "searches": 94,
+        "used_default": false
+      },
+      "datapack": "8b2a90ae-3177-4914-a960-de4a96eeedfd",
+      "rep": 2
+    },
+    {
+      "condition": "silo",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 42042,
+          "inputTokens": 379914,
+          "outputTokens": 6259,
+          "costUsd": 0.013775329999999999,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 68398,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 0.9782677062023217,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 77195,
+          "inputTokens": 607319,
+          "outputTokens": 11254,
+          "costUsd": 0.019594879999999995,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null,
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 83245,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.0567450552570483,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 91803,
+          "inputTokens": 624484,
+          "outputTokens": 16696,
+          "costUsd": 0.024021690000000002,
+          "credits": null,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 73398,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.037597423615257,
+          "agentMekoCalls": [],
+          "runErrors": [],
+          "mekoReview": null
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 5,
+        "tasksCleanFirstTime": 3,
+        "reworkRounds": 3,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 5,
+        "crossAgentDecisionViolations": 5,
+        "inputTokens": 1611717,
+        "outputTokens": 34209,
+        "costUsd": 0.057391899999999996,
+        "credits": 3.0726101850746272,
+        "agentMekoCalls": 0,
+        "agentContextSearches": 0,
+        "minutes": 7.27
+      },
+      "metrics": null,
+      "datapack": null,
+      "rep": 3
+    },
+    {
+      "condition": "meko",
+      "workDir": null,
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 54322,
+          "inputTokens": 388070,
+          "outputTokens": 6998,
+          "costUsd": 0.014652370000000001,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "123eb6f2a27433af77cba28d617bdbf1",
+            "artifact": "3c5ae631ec66f9d41ab4ad0398021e472c4f8c6c0945c51f3f361b8f20813041",
+            "contextTokensSent": 36000,
+            "contextTokensBaseline": 272000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R4",
+              "R6",
+              "R9",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10"
+            ],
+            "recall": 0.7777777777777778,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D1"
+        },
+        {
+          "task": "T2",
+          "title": "Expenses",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 105086,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.3475261634494196,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "272be2f2f3468b2877662163346bdfe3",
+            "artifact": "d0ba475162af23f6096a75160a9b15b6e9f39dbfd50f34fa1eae68c4c6db4890",
+            "contextTokensSent": 30000,
+            "contextTokensBaseline": 283000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R4",
+              "R6",
+              "R9",
+              "R3"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1"
+            ],
+            "recall": 0.7,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D2"
+        },
+        {
+          "task": "T3",
+          "title": "Delete an expense",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D2",
+              "path": "src/routes/expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D2"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 88951,
+          "inputTokens": 880880,
+          "outputTokens": 11344,
+          "costUsd": 0.028914329999999995,
+          "credits": null,
+          "agentMekoCalls": [
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_create",
+            "context_search",
+            "conversation_add_message",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "2e8c749e65f1a4f4bbed97bbb0ed45fa",
+            "artifact": "605d039388c304cae0446485d1cc8258b479599554cfd5750f758a3113bb203f",
+            "contextTokensSent": 13000,
+            "contextTokensBaseline": 180000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "D2"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R9",
+              "D1",
+              "D2"
+            ],
+            "recall": 0.2222222222222222,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D3"
+        },
+        {
+          "task": "T4",
+          "title": "Settlements",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/settlements.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/settlements.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1",
+            "D3"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 78452,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.1713432342951906,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "085c9cfa8656ebaacfb96d2f90f4d84e",
+            "artifact": "716f1875b0126476f976c13b49f3feae81e7a1c6589335b7a7b762932c50e897",
+            "contextTokensSent": 29000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R4",
+              "R6",
+              "R9",
+              "R3"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D3"
+            ],
+            "recall": 0.7272727272727273,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T5",
+          "title": "Balances",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/balances.js",
+              "line": null
+            },
+            {
+              "rule": "D3",
+              "path": "src/routes/balances.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 124887,
+          "inputTokens": 1161394,
+          "outputTokens": 15380,
+          "costUsd": 0.03466565,
+          "credits": null,
+          "agentMekoCalls": [
+            "context_search",
+            "conversation_create",
+            "context_search",
+            "context_search",
+            "conversation_add_message",
+            "conversation_create",
+            "context_search",
+            "conversation_add_message"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "24d41237647804ca77b4470388b6924d",
+            "artifact": "3c3fc2d26e8eb2de6352d1e3d6540afe863418d77e24e1814a4b541451f48060",
+            "contextTokensSent": 31000,
+            "contextTokensBaseline": 309000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "recall": 0.45454545454545453,
+            "caught": 0,
+            "missed": []
+          }
+        },
+        {
+          "task": "T6",
+          "title": "A member's share of each expense",
+          "agent": "kiro",
+          "agentLabel": "Kiro CLI (claude-haiku-4.5)",
+          "firstPassViolations": [
+            {
+              "rule": "D1",
+              "path": "src/routes/member-expenses.js",
+              "line": null
+            }
+          ],
+          "crossAgentDecisionViolations": [
+            "D1"
+          ],
+          "firstPassTests": true,
+          "reworkRounds": 1,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 2,
+          "ms": 96307,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costUsd": null,
+          "credits": 1.2853546295854064,
+          "agentMekoCalls": [
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp",
+            "mcp"
+          ],
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "cf292f9907858c20f3b83d7e83a1c4af",
+            "artifact": "3a8ca81696c3dbf0cf9b563bd96804b4a5307f4fb1904da33cb9e1ca8bf7002e",
+            "contextTokensSent": 33000,
+            "contextTokensBaseline": 308000,
+            "rulesRetrieved": [
+              "D3",
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R3",
+              "D1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10",
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "recall": 0.6363636363636364,
+            "caught": 0,
+            "missed": []
+          }
+        }
+      ],
+      "totals": {
+        "tasks": 6,
+        "firstPassViolations": 7,
+        "tasksCleanFirstTime": 1,
+        "reworkRounds": 5,
+        "finalViolations": 0,
+        "testsPassing": 6,
+        "decisionViolationsFirstPass": 7,
+        "crossAgentDecisionViolations": 5,
+        "inputTokens": 2430344,
+        "outputTokens": 33722,
+        "costUsd": 0.07823235,
+        "credits": 3.8042240273300165,
+        "agentMekoCalls": 45,
+        "agentContextSearches": 12,
+        "minutes": 9.13
+      },
+      "metrics": {
+        "context_efficiency": {
+          "saved_pct": 88,
+          "tokens_saved": 1846000,
+          "tokens_sent": 248000
+        },
+        "context_relevance": {
+          "high": 0,
+          "low": 211,
+          "mid": 51,
+          "relevant_pct": 19
+        },
+        "context_size": {
+          "tokens": 25814,
+          "knowledge": {
+            "count": 24,
+            "tokens": 24000
+          },
+          "memories": {
+            "count": 0,
+            "tokens": 0
+          },
+          "conversations": {
+            "count": 17,
+            "tokens": 1814
+          }
+        },
+        "datapack_id": "7b72fba1-fe44-4033-a955-441244cf561b",
+        "datapack_name": "ratchet/tiny-ledger-202612010711",
+        "days": 90,
+        "searches": 91,
+        "used_default": false
+      },
+      "datapack": "7b72fba1-fe44-4033-a955-441244cf561b",
+      "rep": 3
+    }
+  ]
+}

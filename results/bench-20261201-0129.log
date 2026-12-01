@@ -1,0 +1,136 @@
+--- repeat 1 of 3: silo
+silo T1 Claude Code (haiku)
+silo T2 Kiro CLI (claude-haiku-4.5)
+silo T3 Claude Code (haiku)
+silo T4 Kiro CLI (claude-haiku-4.5)
+silo T5 Claude Code (haiku)
+silo T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 1 of 3: meko
+datapack ratchet/tiny-ledger-202612010636 = 73f45433-35c2-411e-b41c-108c366dae96
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 2 of 3: silo
+silo T1 Claude Code (haiku)
+silo T2 Kiro CLI (claude-haiku-4.5)
+silo T3 Claude Code (haiku)
+silo T4 Kiro CLI (claude-haiku-4.5)
+silo T5 Claude Code (haiku)
+silo T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 2 of 3: meko
+datapack ratchet/tiny-ledger-202612010654 = 8b2a90ae-3177-4914-a960-de4a96eeedfd
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 3 of 3: silo
+silo T1 Claude Code (haiku)
+silo T2 Kiro CLI (claude-haiku-4.5)
+silo T3 Claude Code (haiku)
+silo T4 Kiro CLI (claude-haiku-4.5)
+silo T5 Claude Code (haiku)
+silo T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 3 of 3: meko
+datapack ratchet/tiny-ledger-202612010711 = 7b72fba1-fe44-4033-a955-441244cf561b
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+| | silo #1 | meko #1 | silo #2 | meko #2 | silo #3 | meko #3 |
+|---|---|---|---|---|---|---|
+| Rule violations on first try | 7 | 6 | 6 | 6 | 5 | 7 |
+| …of which broke a team decision | 6 | 6 | 6 | 5 | 5 | 7 |
+| Decisions told only to the other agent, broken on first try | 6 | 5 | 6 | 5 | 5 | 5 |
+| Tasks clean on the first try | 1 | 2 | 2 | 2 | 3 | 1 |
+| Rework rounds | 5 | 4 | 4 | 4 | 3 | 5 |
+| Violations left after rework | 0 | 0 | 0 | 0 | 0 | 0 |
+| Tasks with passing tests | 6 | 6 | 6 | 6 | 6 | 6 |
+| Claude Code input tokens | 1761633 | 1933378 | 1396997 | 2429034 | 1611717 | 2430344 |
+| Claude Code output tokens | 33078 | 34370 | 29562 | 34207 | 34209 | 33722 |
+| Claude Code cost (USD, list price) | 0.07 | 0.07 | 0.06 | 0.08 | 0.06 | 0.08 |
+| Kiro credits | 2.82 | 4.00 | 3.10 | 4.21 | 3.07 | 3.80 |
+| Agent calls to Meko (searches) | 0 (0) | 47 (16) | 0 (0) | 51 (14) | 0 (0) | 45 (12) |
+| Agent minutes | 7.61 | 9.13 | 7.63 | 9.21 | 7.27 | 9.13 |
+
+### silo #1
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | D2 | 1 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | R4 | 1 | 0 | pass |
+| T6 A member's share of each expense | kiro | D1, D3 | 1 | 0 | pass |
+
+### meko #1
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | — | 0 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | D1 | 1 | 0 | pass |
+| T6 A member's share of each expense | kiro | D1, D3 | 1 | 0 | pass |
+
+### silo #2
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | D2 | 1 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | — | 0 | 0 | pass |
+| T6 A member's share of each expense | kiro | D1, D3 | 1 | 0 | pass |
+
+### meko #2
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | D2 | 1 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | — | 0 | 0 | pass |
+| T6 A member's share of each expense | kiro | R6, D3 | 1 | 0 | pass |
+
+### silo #3
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | — | 0 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | — | 0 | 0 | pass |
+| T6 A member's share of each expense | kiro | D1, D3 | 1 | 0 | pass |
+
+### meko #3
+
+| Task | Agent | First-try violations | Rework | Left | Tests |
+|---|---|---|---|---|---|
+| T1 Members | claude | — | 0 | 0 | pass |
+| T2 Expenses | kiro | D1 | 1 | 0 | pass |
+| T3 Delete an expense | claude | D2 | 1 | 0 | pass |
+| T4 Settlements | kiro | D1, D3 | 1 | 0 | pass |
+| T5 Balances | claude | D1, D3 | 1 | 0 | pass |
+| T6 A member's share of each expense | kiro | D1 | 1 | 0 | pass |
+

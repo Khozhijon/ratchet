@@ -1,0 +1,9 @@
+datapack ratchet/tiny-ledger-probe-202612010726 = a34ee38e-33de-4bcf-876e-ab38496fae17
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+after D1: log has 1; team decision log -> D1 (1 chunks)
+after D2: log has 2; team decision log -> D1,D2 (2 chunks)
+after D3: log has 3; team decision log -> D1,D2,D3 (3 chunks)
+coding standards and architecture patterns for routes, validation, error handling, tests -> none (3 chunks)
+datapack a34ee38e-33de-4bcf-876e-ab38496fae17

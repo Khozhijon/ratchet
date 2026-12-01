@@ -1,0 +1,113 @@
+{
+  "at": "2026-12-01T05:54:03.081Z",
+  "models": {
+    "claude": "haiku",
+    "kiro": "claude-haiku-4.5"
+  },
+  "results": [
+    {
+      "condition": "meko",
+      "workDir": "/var/folders/tk/d6sbg7816tq0tbydpn92rt080000gn/T/ratchet-meko-SPeguA",
+      "rows": [
+        {
+          "task": "T1",
+          "title": "Members",
+          "agent": "claude",
+          "agentLabel": "Claude Code (haiku)",
+          "firstPassViolations": [],
+          "firstPassTests": true,
+          "reworkRounds": 0,
+          "finalViolations": [],
+          "finalTests": true,
+          "agentRuns": 1,
+          "ms": 70085,
+          "inputTokens": 262891,
+          "outputTokens": 5537,
+          "costUsd": 0.011101269999999998,
+          "credits": null,
+          "runErrors": [],
+          "mekoReview": {
+            "verdict": "APPROVED",
+            "blocking": 0,
+            "conversation": "a1a2b3aae4dcfc002d381e1791867391",
+            "artifact": "297f3231bf81d7d33ac105783ccbf7a63e771e8be624741a87fa919b90af1c47",
+            "contextTokensSent": 36000,
+            "contextTokensBaseline": 273000,
+            "rulesRetrieved": [
+              "R5",
+              "R7",
+              "R10",
+              "R9",
+              "R6",
+              "R4",
+              "R1"
+            ],
+            "applicableRules": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "R7",
+              "R9",
+              "R10"
+            ],
+            "recall": 0.7777777777777778,
+            "caught": 0,
+            "missed": []
+          },
+          "decisionStated": "D1"
+        }
+      ],
+      "totals": {
+        "tasks": 1,
+        "firstPassViolations": 0,
+        "tasksCleanFirstTime": 1,
+        "reworkRounds": 0,
+        "finalViolations": 0,
+        "testsPassing": 1,
+        "decisionViolationsFirstPass": 0,
+        "inputTokens": 262891,
+        "outputTokens": 5537,
+        "costUsd": 0.011101269999999998,
+        "credits": null,
+        "minutes": 1.17
+      },
+      "metrics": {
+        "context_efficiency": {
+          "saved_pct": 87,
+          "tokens_saved": 237000,
+          "tokens_sent": 36000
+        },
+        "context_relevance": {
+          "high": 0,
+          "low": 34,
+          "mid": 2,
+          "relevant_pct": 6
+        },
+        "context_size": {
+          "tokens": 22109,
+          "knowledge": {
+            "count": 22,
+            "tokens": 22000
+          },
+          "memories": {
+            "count": 0,
+            "tokens": 0
+          },
+          "conversations": {
+            "count": 2,
+            "tokens": 109
+          }
+        },
+        "datapack_id": "463fcddf-380e-4941-926f-e08e72826bae",
+        "datapack_name": "ratchet/tiny-ledger-202612010552",
+        "days": 90,
+        "searches": 13,
+        "used_default": false
+      },
+      "datapack": "463fcddf-380e-4941-926f-e08e72826bae"
+    }
+  ]
+}
