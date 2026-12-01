@@ -9,3 +9,6 @@ results/*.tmp
 .claude/
 video/build/
 video/nar/*.wav
+# personal working notes (contest digest, status)
+notes/RULES.md
+notes/STATUS.md

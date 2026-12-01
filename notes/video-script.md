@@ -101,4 +101,4 @@ Each `## Scene` is one narration file (`narration/NN.txt`). The screen notes say
 - Build: `video/narrate.sh` (Chatterbox default voice), `node scripts/render-slides.cjs --png video/build/stills`, `video/record.sh`, then `nice -n 19 python3 video/build.py`.
 - The video contains no email address, token or home path. `client.token` must never appear on screen.
 - Final length is checked with `ffprobe` and must be under 5:00.
-- The video is uploaded as unlisted by the user only (#195).
+- The video is on YouTube as unlisted.

@@ -1,12 +1,12 @@
 // node scripts/render-slides.cjs [--png outDir]
 // Renders notes/slides.html to notes/slides.pdf, and optionally one 1920x1080 PNG per slide
 // (video stills). Also screenshots site/index.html as site-*.png when --png is given.
-// Needs Playwright's Chromium from the LocationKH workspace; run outside the Bash sandbox.
+// Needs Playwright with Chromium: installed here, or point PLAYWRIGHT_FROM at a package.json that has it.
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 const { mkdirSync } = require('node:fs');
-const { chromium } = createRequire('/Users/khozhi/LocationKH/package.json')('playwright');
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM || resolve(__dirname, '../package.json'))('playwright');
 
 const root = resolve(__dirname, '..');
 const pngDir = process.argv.includes('--png') ? resolve(process.argv[process.argv.indexOf('--png') + 1]) : null;

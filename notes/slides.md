@@ -80,4 +80,4 @@ Meko Cloud runs datapacks on YugabyteDB (Postgres). The same code works there by
 
 ## 10. Credits
 Lead developer: Khozhijon. I led the project from idea to submission and directed an AI pair-programmer (Claude Code) that helped write the code, which I reviewed and tested.
-Meko by Yugabyte (Apache 2.0). Repo: github.com/Khozhijon/ratchet (published after approval).
+Meko by Yugabyte (Apache 2.0). Repo: github.com/Khozhijon/ratchet.
