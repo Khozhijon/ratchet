@@ -45,6 +45,7 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 </style></head><body><main>
 <h1>Ratchet</h1>
 <p class="lede">Teach a standard once and every coding agent follows it. Ratchet keeps a team's coding standards, architecture decisions and the decisions it makes along the way in one <a href="https://mekodata.ai">Meko</a> datapack that Claude Code and Kiro CLI both read and write, and a review agent checks every change against that same memory.</p>
+<p class="links"><a href="https://youtu.be/oAXMIeMp9kg">Demo video (3:19)</a> · <a href="https://github.com/Khozhijon/ratchet">Code on GitHub</a> · <a href="slides.pdf">Slides (PDF)</a></p>
 
 ${legend}
 <div class="tiles">

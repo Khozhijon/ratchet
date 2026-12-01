@@ -10,6 +10,8 @@ follows it in its next session without being told.
 
 Built for **ContextCon: Remember Everything** (Yugabyte), Challenge 1: *One Memory, Every Coding Agent*.
 
+**Demo video:** https://youtu.be/oAXMIeMp9kg (3:19) · **Results page:** https://khozhijon.github.io/ratchet/ · **Slides:** [notes/slides.pdf](notes/slides.pdf)
+
 <!-- RESULTS:START -->
 ## Results
 
