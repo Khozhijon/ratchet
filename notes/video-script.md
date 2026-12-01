@@ -42,7 +42,7 @@ Each `## Scene` is one narration file (`narration/NN.txt`). The screen notes say
 
 ## Scene 4: Learn once, follow everywhere (1:40–2:40)
 
-**Screen:** a Claude Code session builds Members. The tech lead says "list endpoints paginate", and `memory_add`, `memory_promote` and the decision log appear in the trace. Cut to the Kiro session on Expenses: its first call is `context_search "team decision log"`, and D1 comes back. The Kiro diff returns `nextCursor`.
+**Screen:** `ratchet learn` saves D1 as a memory attributed to Claude Code; `ratchet pending`; `ratchet approve` promotes it and rebuilds the decision log. Then `video/show-search.js` makes Kiro's first call, `context_search "team decision log"`, and D1 comes back. Last, the evidence card from the benchmark: Kiro paginated Expenses on the first try in 0 of 3 runs with a rules file, 0 of 3 with 0.1, 3 of 3 with 0.2.
 
 > Here's the loop that matters.
 > Claude Code builds the members endpoint. The tech lead says: from now on, list endpoints paginate.
@@ -55,7 +55,7 @@ Each `## Scene` is one narration file (`narration/NN.txt`). The screen notes say
 
 ## Scene 5: Review and decision trace (2:40–3:25)
 
-**Screen:** `ratchet review` on a change with `randomUUID` and `console.log`; CHANGES REQUESTED, with R2 cited to a knowledge chunk and D1 to a promoted memory. Then `ratchet trace <id>`: the reasoning, the 3-step plan, the rules used. The artifact opens in the Meko UI.
+**Screen:** `ratchet review` on a new members module with `console.log`, no test and an unpaginated list; the review blocks, citing R2 and R7 to knowledge chunks and D1 to the promoted memory. Then `ratchet trace <id>`: the reasoning, the plan, the Meko calls.
 
 > Before merge, the review agent asks Meko which rules apply to the files that changed,
 > with narrow queries: one per folder, and one for the names the change calls.
@@ -97,7 +97,8 @@ Each `## Scene` is one narration file (`narration/NN.txt`). The screen notes say
 ## Recording checklist
 
 - Recordings are 1920×1080, with the terminal at 18 pt or larger and a dark theme. The Meko UI runs at `http://127.0.0.1:7777`.
-- Scene 4 uses the saved bench run (`--keep` work dir and `.git/ratchet-runs.log`), not a live rerun.
+- Terminal scenes are real `ratchet` runs on local Meko in a throwaway copy of the demo project (`video/record.sh`), typed by a helper; no coding agent runs during recording. Agent results come from the saved benchmark JSON.
+- Build: `video/narrate.sh` (Chatterbox default voice), `node scripts/render-slides.cjs --png video/build/stills`, `video/record.sh`, then `nice -n 19 python3 video/build.py`.
 - The video contains no email address, token or home path. `client.token` must never appear on screen.
 - Final length is checked with `ffprobe` and must be under 5:00.
 - The video is uploaded as unlisted by the user only (#195).

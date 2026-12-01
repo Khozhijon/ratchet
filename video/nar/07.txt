@@ -1,0 +1,1 @@
+Ratchet is open source and runs at zero cost on local Meko, or on Meko Cloud, where datapacks live in YugabyteDB, by changing one URL. One memory. Every coding agent. Lead developer: Khozhijon, who directed an AI pair programmer, Claude Code, and reviewed and tested the code.

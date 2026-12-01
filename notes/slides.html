@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ratchet: one memory, every coding agent</title>
+<!-- Source of notes/slides.pdf (the HackerEarth "Presentation" upload) and of the video stills.
+     Render: node scripts/render-slides.cjs (Playwright, outside the sandbox). Numbers: results/report.json. -->
+<style>
+@page{size:1920px 1080px;margin:0}
+:root{--ink:#16181d;--muted:#5d6470;--line:#e3e6ea;--bg:#fbfbfa;--accent:#1f5fd1;--good:#13795b;--bad:#b4232a;--dec:#7a3fb8;--band:#16181d}
+*{box-sizing:border-box}html,body{margin:0;background:#888}
+body{font:34px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.s{width:1920px;height:1080px;background:var(--bg);position:relative;overflow:hidden;page-break-after:always;break-after:page}
+.band{background:var(--band);color:#fff;padding:54px 110px 46px;display:flex;align-items:baseline;gap:28px}
+.band .n{font-size:30px;color:#9aa3ad;font-variant-numeric:tabular-nums}
+.band h2{margin:0;font-size:64px;letter-spacing:-.02em;font-weight:700}
+.body{padding:56px 110px 0}
+ul{margin:0;padding-left:1.1em}li{margin:0 0 22px}
+code{font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef0f3;border-radius:6px;padding:2px 10px}
+pre{font:27px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#16181d;color:#e9ebee;border-radius:14px;padding:30px 36px;margin:0 0 34px;white-space:pre-wrap}
+.muted{color:var(--muted)}.good{color:var(--good)}.bad{color:var(--bad)}.dec{color:var(--dec)}
+.foot{position:absolute;left:110px;right:110px;bottom:44px;font-size:24px;color:var(--muted);display:flex;justify-content:space-between}
+table{border-collapse:collapse;width:100%;font-size:31px}
+th,td{border-bottom:2px solid var(--line);padding:16px 20px;text-align:left;vertical-align:top}
+th{font-size:27px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.best{font-weight:800;color:var(--good)}
+.title{background:var(--band);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 140px}
+.title h1{font-size:150px;margin:0;letter-spacing:-.03em;line-height:1}
+.title .tag{font-size:58px;margin:36px 0 70px;color:#e9ebee}
+.title .meta{font-size:32px;color:#9aa3ad;line-height:1.6}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:70px}
+.card{border:2px solid var(--line);border-radius:16px;padding:28px 34px;background:#fff}
+.card h3{margin:0 0 10px;font-size:34px}
+.big{font-size:44px;line-height:1.35}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:90px;margin-bottom:30px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-4px;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.note{font-size:28px;color:var(--muted);margin-top:26px}
+svg text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+</style></head><body>
+
+<!-- 1 -->
+<section class="s title">
+  <h1>Ratchet</h1>
+  <div class="tag">Teach a standard once. Every coding agent follows it.</div>
+  <div class="meta">ContextCon: Remember Everything · Challenge 1: One Memory, Every Coding Agent<br>
+  Built on Meko by Yugabyte · Claude Code + Kiro CLI over MCP<br>
+  Lead developer: Khozhijon</div>
+</section>
+
+<!-- 2 -->
+<section class="s"><div class="band"><span class="n">02</span><h2>The problem</h2></div>
+<div class="body cols" style="grid-template-columns:0.8fr 1.2fr;gap:50px">
+  <ul style="font-size:31px">
+    <li>A team with two coding agents keeps two rules files: <code>CLAUDE.md</code> for Claude Code, <code>AGENTS.md</code> / <code>.kiro/steering</code> for Kiro.</li>
+    <li>They start as copies and drift apart.</li>
+    <li>A decision told to one agent (“from now on, do it this way”) stays in that session. The other agent repeats the mistake.</li>
+    <li>The cost: rework rounds, repeated prompts, tokens.</li>
+  </ul>
+  <div>
+    <pre style="font-size:24px;white-space:pre">$ ratchet drift
+Rules files: CLAUDE.md, AGENTS.md
+R1   Money is whole cents           in all
+R2   Log through log()              in all
+R3   Throw AppError                 in all
+R4   Validate every request body    <span class="bad">missing from AGENTS.md</span>
+R5   Named exports only             in all
+R6   Time comes from now()          <span class="bad">missing from AGENTS.md</span>
+R7   Every route module has a test  <span class="bad">missing from AGENTS.md</span>
+R8   No runtime dependencies        <span class="bad">missing from AGENTS.md</span>
+R9   Handlers answer with send()    <span class="bad">missing from AGENTS.md</span>
+R10  kebab-case file names          <span class="bad">missing from AGENTS.md</span>
+6 of 10 rules have drifted.</pre>
+    <div class="note">Worse, Kiro’s old R6 says the opposite: “Use <code>Date.now()</code> for timestamps”.</div>
+  </div>
+</div>
+<div class="foot"><span>Ratchet</span><span>ContextCon 2026</span></div></section>
+
+<!-- 3 -->
+<section class="s"><div class="band"><span class="n">03</span><h2>The idea: one Meko datapack per project</h2></div>
+<div class="body">
+<svg width="1700" height="760" viewBox="0 0 1700 760">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d6470"/></marker></defs>
+  <rect x="150" y="10" width="1400" height="360" rx="22" fill="#fff" stroke="#1f5fd1" stroke-width="4"/>
+  <text x="850" y="68" text-anchor="middle" font-size="38" font-weight="700" fill="#1f5fd1">Meko datapack  ratchet/&lt;project&gt;</text>
+  <g font-size="32">
+    <rect x="200" y="100" width="640" height="110" rx="14" fill="#eef4ff"/><text x="230" y="148" font-weight="700">Knowledge</text><text x="230" y="190" fill="#5d6470">style guide, ADRs, API conventions</text>
+    <rect x="860" y="100" width="640" height="110" rx="14" fill="#f4eefc"/><text x="890" y="148" font-weight="700" fill="#7a3fb8">Memory → team decision log</text><text x="890" y="190" fill="#5d6470">decisions: proposed → approved</text>
+    <rect x="200" y="230" width="640" height="110" rx="14" fill="#eef7f3"/><text x="230" y="278" font-weight="700">Conversations</text><text x="230" y="320" fill="#5d6470">reasoning + plan: decision traces</text>
+    <rect x="860" y="230" width="640" height="110" rx="14" fill="#f6f6f4"/><text x="890" y="278" font-weight="700">Artifacts</text><text x="890" y="320" fill="#5d6470">review reports</text>
+  </g>
+  <g stroke="#5d6470" stroke-width="4" marker-end="url(#a)"><line x1="330" y1="540" x2="330" y2="380"/><line x1="850" y1="540" x2="850" y2="380"/><line x1="1370" y1="540" x2="1370" y2="380"/></g>
+  <g font-size="26" fill="#5d6470"><text x="350" y="470">context_search · memory_add</text><text x="870" y="470">context_search · memory_add</text><text x="1390" y="450">context_search</text><text x="1390" y="484">artifact_put · conversations</text></g>
+  <g font-size="34">
+    <rect x="160" y="550" width="340" height="150" rx="16" fill="#16181d"/><text x="330" y="615" text-anchor="middle" fill="#fff" font-weight="700">Claude Code</text><text x="330" y="660" text-anchor="middle" fill="#9aa3ad" font-size="26">CLAUDE.md: a pointer</text>
+    <rect x="680" y="550" width="340" height="150" rx="16" fill="#16181d"/><text x="850" y="615" text-anchor="middle" fill="#fff" font-weight="700">Kiro CLI</text><text x="850" y="660" text-anchor="middle" fill="#9aa3ad" font-size="26">.kiro/steering: a pointer</text>
+    <rect x="1200" y="550" width="340" height="150" rx="16" fill="#1f5fd1"/><text x="1370" y="615" text-anchor="middle" fill="#fff" font-weight="700">ratchet review</text><text x="1370" y="660" text-anchor="middle" fill="#dce7ff" font-size="26">gate before merge</text>
+  </g>
+</svg>
+</div>
+<div class="foot"><span>Same datapack works on local Meko ($0) or Meko Cloud on YugabyteDB: change one URL.</span><span>03</span></div></section>
+
+<!-- 4 -->
+<section class="s"><div class="band"><span class="n">04</span><h2>How it works</h2></div>
+<div class="body"><ol class="steps">
+  <li><b>Codify.</b> <code>ratchet init</code> uploads the standards and writes a short pointer file for each agent. No rules are copied.</li>
+  <li><b>Learn once.</b> A decision is saved as a memory (<code>memory_add</code>), visible to every agent at once as a proposal.</li>
+  <li><b>Approve.</b> A person runs <code>ratchet approve</code>: <code>memory_promote</code>, then Ratchet rebuilds the <span class="dec">team decision log</span>.</li>
+  <li><b>Decisions first.</b> Each agent fetches the log with one fixed <code>context_search</code>, then searches for its task’s standards.</li>
+  <li><b>Review.</b> Every finding cites its knowledge chunk or memory; the review is saved as a trace and an artifact. Exit 1 on a broken approved rule.</li>
+</ol></div>
+<div class="foot"><span>Ratchet</span><span>04</span></div></section>
+
+<!-- 5 -->
+<section class="s"><div class="band"><span class="n">05</span><h2>Rules that people and programs both read</h2></div>
+<div class="body">
+<pre>### R2 Log through log()
+Never call console.* outside src/lib/log.js.
+<span style="color:#79aeff">ratchet-check: {"id":"R2","files":"src/**/*.js","exclude":"src/lib/log.js",
+               "forbid":"console\\.(log|warn|error|info|debug)\\("}</span></pre>
+<ul class="big">
+  <li>Plain text for the agent, one machine-checkable line for the reviewer.</li>
+  <li>Check types: <code>forbid</code>, <code>require</code> with <code>when</code>, <code>name</code>, <code>sibling</code>.</li>
+  <li>The check line travels with the rule through chunks, memories and promotion, so there is no side store.</li>
+</ul></div>
+<div class="foot"><span>Ratchet</span><span>05</span></div></section>
+
+<!-- 6 -->
+<section class="s"><div class="band"><span class="n">06</span><h2>Meko, all of it</h2></div>
+<div class="body"><table>
+<tr><th>Meko feature</th><th>Use in Ratchet</th></tr>
+<tr><td>Datapack</td><td><code>ratchet/&lt;project&gt;</code>, one per team project</td></tr>
+<tr><td>Knowledge base + hybrid search</td><td>Standards, ADRs, the team decision log</td></tr>
+<tr><td><code>context_search</code></td><td>Decision log first, then per-file rule retrieval</td></tr>
+<tr><td><code>memory_add</code> / <code>memory_promote</code></td><td>Proposal → approved team knowledge</td></tr>
+<tr><td>Conversations + reasoning + plan</td><td>A decision trace for every review</td></tr>
+<tr><td><code>artifact_put</code></td><td>Review reports the next agent can fetch</td></tr>
+<tr><td><code>datapack_metrics</code></td><td>Context size and tokens saved</td></tr>
+<tr><td>Multiple agent connections</td><td>Claude Code and Kiro CLI on one datapack</td></tr>
+</table></div>
+<div class="foot"><span>Meko Cloud runs datapacks on YugabyteDB (Postgres). Same code, set <code>MEKO_URL</code>.</span><span>06</span></div></section>
+
+<!-- 7 -->
+<section class="s"><div class="band"><span class="n">07</span><h2>The benchmark</h2></div>
+<div class="body"><ul class="big">
+  <li>Six features on <code>tiny-ledger</code>, alternating Claude Code (Haiku) and Kiro CLI.</li>
+  <li>Three decisions stated mid-way, each to one agent only: <span class="dec">list endpoints paginate</span>, <span class="dec">deletes are soft</span>, <span class="dec">route modules export <code>docs</code></span>. No file shows them yet.</li>
+  <li>21 chances per set-up: 7 task–decision pairs × 3 runs.</li>
+  <li>A ground-truth checker scores every run and never asks Meko. Same prompts, models and reviewer in every set-up.</li>
+  <li>The design was pre-registered (hash in <code>notes/</code>) before the run.</li>
+</ul></div>
+<div class="foot"><span>Ratchet</span><span>07</span></div></section>
+
+<!-- 8 -->
+<section class="s"><div class="band"><span class="n">08</span><h2>Results, including what failed</h2></div>
+<div class="body"><table>
+<tr><th></th><th class="num">Rules file per tool</th><th class="num">Ratchet 0.1</th><th class="num">Ratchet 0.2</th></tr>
+<tr><td>Other agent’s decision broken on first try (of 21)</td><td class="num">17</td><td class="num">15</td><td class="num best">2</td></tr>
+<tr><td>Rework rounds</td><td class="num">12</td><td class="num">13</td><td class="num best">4</td></tr>
+<tr><td>Tasks clean on first try (of 18)</td><td class="num">6</td><td class="num">5</td><td class="num best">14</td></tr>
+<tr><td>Claude Code input tokens</td><td class="num best">4.77 M</td><td class="num">6.79 M</td><td class="num">5.51 M</td></tr>
+<tr><td>Kiro credits</td><td class="num best">8.99</td><td class="num">12.01</td><td class="num">11.85</td></tr>
+</table>
+<ul style="margin-top:36px;font-size:30px">
+  <li><b>0.1 was the pre-registered test, and its answer was no.</b> The agents’ own queries never surfaced a decision added later.</li>
+  <li><b>0.2</b> adds a team decision log that Ratchet rebuilds on every approval and every agent fetches first. Exploratory: same tasks.</li>
+</ul></div>
+<div class="foot"><span>Every run, including the failures, is in <code>results/</code>.</span><span>08</span></div></section>
+
+<!-- 9 -->
+<section class="s"><div class="band"><span class="n">09</span><h2>Built to use</h2></div>
+<div class="body"><ul class="big">
+  <li>Zero runtime dependencies, Node 22, MIT license. 21 tests against an in-memory Meko stand-in.</li>
+  <li><code>ratchet review</code> exits 1 on a broken approved rule: a pre-commit hook or CI step.</li>
+  <li>$0 on local Meko; Meko Cloud with one URL.</li>
+  <li>Next: GitHub PR comments, Codex and Cursor pointer files, context-gap reports from <code>datapack_metrics</code>, and a fresh benchmark on new tasks.</li>
+</ul></div>
+<div class="foot"><span>Ratchet</span><span>09</span></div></section>
+
+<!-- 10 -->
+<section class="s"><div class="band"><span class="n">10</span><h2>Credits</h2></div>
+<div class="body big">
+  <p style="margin-top:0">Lead developer: <b>Khozhijon</b>. I led the project from idea to submission and directed an AI pair-programmer (Claude Code) that helped write the code, which I reviewed and tested.</p>
+  <p class="muted">Meko by Yugabyte (Apache 2.0). Claude Code by Anthropic. Kiro CLI by AWS.</p>
+  <p style="font-size:64px;margin-top:80px;font-weight:700">One memory. Every coding agent.</p>
+</div>
+<div class="foot"><span>Ratchet</span><span>10</span></div></section>
+
+</body></html>

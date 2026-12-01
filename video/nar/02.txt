@@ -1,0 +1,1 @@
+Ratchet keeps all of it in one Meko datapack: the standards, the architecture decisions, and every decision learned along the way. Claude Code and Kiro both read and write it over MCP. A review agent checks every change against the same memory. Teach a standard once, and every coding agent follows it.

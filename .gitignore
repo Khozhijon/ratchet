@@ -7,3 +7,5 @@ results/*.tmp
 .DS_Store
 .kiro/settings/
 .claude/
+video/build/
+video/nar/*.wav
