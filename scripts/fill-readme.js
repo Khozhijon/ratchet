@@ -12,24 +12,30 @@ const rep = buildReport(root, spec);
 writeFileSync(join(root, 'results/report.json'), JSON.stringify(rep, null, 2));
 const [silo, v01, v02] = rep.arms.map((a) => a.totals);
 
-const block = `## Results
+const block = `## Benchmark results
 
-Six features, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the tech lead states a new
-team decision to the agent that just worked, and no file shows it yet. Can the *other* agent follow it?
-There are ${rep.chances} chances per set-up (7 task–decision pairs × 3 runs).
+Six features, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the team makes a new
+decision that no file in the project shows yet. Does the *other* agent follow it? There are
+${rep.chances} chances per set-up (7 task–decision pairs × 3 runs).
+
+The benchmark script plays the tech lead. In the Ratchet set-ups it saves each decision itself, with
+\`memory_add\` under the told agent's id, and approves it; in the rules-file set-up it writes the
+decision into that agent's file. So the benchmark measures whether the other agent *follows* a saved
+decision, not whether an agent saves one (the traced session above shows that part once).
 
 - **A rules file per tool:** the other agent broke the decision **${silo.crossAgentDecisionViolations} times of ${rep.chances}**.
 - **Ratchet 0.1** (agents search Meko with their own queries): **${v01.crossAgentDecisionViolations} of ${rep.chances}**. Not better. This was the
-  pre-registered test, and its answer was no.
+  test written down before the run, and its answer was no.
 - **Ratchet 0.2** (plus a team decision log in Meko that every agent fetches first): **${v02.crossAgentDecisionViolations} of ${rep.chances}**,
-  with rework rounds down from ${silo.reworkRounds} to ${v02.reworkRounds}. It costs more: ${Math.round((v02.inputTokens / silo.inputTokens - 1) * 100)}% more Claude Code tokens and
-  ${Math.round((v02.credits / silo.credits - 1) * 100)}% more Kiro credits than the rules-file set-up.
+  with rework rounds down from ${silo.reworkRounds} to ${v02.reworkRounds}. It costs more: ${Math.round((v02.inputTokens / silo.inputTokens - 1) * 100)}% more Claude Code input tokens
+  and ${Math.round((v02.credits / silo.credits - 1) * 100)}% more Kiro credits than the rules-file set-up. This is an **exploratory** result:
+  0.2 was designed after seeing 0.1 fail, on the same tasks.
 
 ${renderReportMd(rep)}
 
 What went wrong in 0.1, and why the log fixes it: the agents did search Meko (${v01.agentContextSearches} searches), but with
 generic queries ("coding standards for routes..."). Meko returns the few chunks above its relevance
-cutoff, and for such queries those are always standards, never a decision added later. A decision
+cutoff, and for such queries those were always standards, never a decision added later. A decision
 came back only when the query named it, and an agent starting a new task can't know what to name.
 Ratchet 0.2 rebuilds one \`team-decision-log.md\` in the datapack from Meko's promoted memories on
 every approval, and every agent's pointer asks for it with one fixed query first. Details:

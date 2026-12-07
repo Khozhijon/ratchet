@@ -23,7 +23,7 @@ test('silo: the decision Claude Code learned in T1 never reaches Kiro in T2', as
 
 test('meko: the same decision, saved once and approved, is followed by Kiro without being told', async () => {
   const f = fakeMeko();
-  const factory = () => new Meko({ transport: f.transport, upload: f.upload });
+  const factory = () => new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
   const shared = factory();
   const agents = { claude: scriptedAgent('claude', shared), kiro: scriptedAgent('kiro', shared) };
   const r = await runCondition({ demoDir, agents, condition: 'meko', mekoFactory: () => { const m = factory(); shared.datapackId = ''; return new Proxy(m, { set(t, k, v) { t[k] = v; if (k === 'datapackId') shared.datapackId = v; return true; } }); }, mekoTarget: { url: 'http://fake', token: 't' }, tasks: ['T1', 'T2'], scenario: 'scenario-v1.json' });

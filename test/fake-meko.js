@@ -8,7 +8,7 @@ import { randomUUID, createHash } from 'node:crypto';
 const words = (s) => new Set((String(s).toLowerCase().match(/[a-z0-9_]{3,}/g) || []).map((w) => w.replace(/(?<=\w{3})s$/, '')));
 
 export function fakeMeko() {
-  const state = { datapacks: [], memories: [], chunks: [], conversations: [], turns: [], artifacts: new Map(), calls: [] };
+  const state = { datapacks: [], memories: [], promoted: [], chunks: [], conversations: [], turns: [], artifacts: new Map(), calls: [] };
   const defaultDp = { datapack_id: randomUUID(), datapack_name: 'default', description: '' };
   state.datapacks.push(defaultDp);
   const dp = (a) => a.datapack_id || defaultDp.datapack_id;
@@ -52,6 +52,7 @@ export function fakeMeko() {
         }
         const [m] = state.memories.splice(i, 1);
         state.chunks.push({ id: randomUUID(), datapack: m.datapack, chunk_text: m.memory, document_id: m.conversation_id, metadata_filters: { source: 'memory', agent_id: m.agent_id, memory_id: m.id } });
+        state.promoted.push({ id: m.id, data: m.memory, agent_id: m.agent_id, datapack: m.datapack, created_at: new Date(Date.now() + state.promoted.length).toISOString() });
         inserted.push(id);
       }
       return { inserted_ids: inserted, updated_ids: [], not_found_ids: missing };
@@ -127,5 +128,11 @@ export function fakeMeko() {
     const body = fn(msg.params.arguments || {});
     return { jsonrpc: '2.0', id: msg.id, result: body?.__err ? err(...body.__err) : reply(body) };
   };
-  return { transport, upload, state };
+  // The one REST listing Ratchet reads that MCP has no tool for.
+  const rest = async (path) => {
+    const m = /^\/promoted-memories\?datapack_id=([^&]+)/.exec(path);
+    if (m) return { data: { promoted_memories: state.promoted.filter((x) => x.datapack === m[1]) } };
+    throw new Error(`fake Meko has no REST ${path}`);
+  };
+  return { transport, upload, rest, state };
 }

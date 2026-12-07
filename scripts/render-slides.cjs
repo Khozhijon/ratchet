@@ -26,11 +26,9 @@ const pngDir = process.argv.includes('--png') ? resolve(process.argv[process.arg
         await page.locator('section.s').nth(i).screenshot({ path: p });
         out.png.push(p);
       }
-      await page.goto('file://' + join(root, 'video/evidence.html'));
-      await page.locator('section.s').first().screenshot({ path: join(pngDir, 'evidence-t2.png') });
-      out.png.push(join(pngDir, 'evidence-t2.png'));
       const site = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
-      await site.goto('file://' + join(root, 'site/index.html'));
+      // The page's checker is an ES module, which browsers block on file://: serve site/ and set SITE_URL.
+      await site.goto(process.env.SITE_URL || 'file://' + join(root, 'site/index.html'));
       await site.waitForTimeout(500);
       const h = await site.evaluate(() => document.body.scrollHeight);
       for (let y = 0, k = 1; y < h && k <= 6; y += 700, k++) {

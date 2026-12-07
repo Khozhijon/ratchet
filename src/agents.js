@@ -75,6 +75,7 @@ export function claudeAgent({ model = 'haiku', bin = findClaude() } = {}) {
       const ok = r.code === 0 && j.result !== undefined && !j.isError && !mekoDown;
       return {
         ok,
+        stream: r.out,
         text: j.result ?? r.out.slice(-2000),
         ms: r.ms,
         usage: {
@@ -103,7 +104,7 @@ export function kiroAgent({ model = 'claude-haiku-4.5', bin = findKiro() } = {})
       const r = await run(bin, ['chat', '--v3', '--no-interactive', '--trust-workspace', '--trust-all-tools', '--model', model, '--output-format', 'stream-json', prompt], { cwd });
       appendRunLog(cwd, 'kiro', prompt, r);
       const { text, credits, tools, toolNames } = parseKiroStream(r.out);
-      return { ok: r.code === 0, text: text.slice(-2000), ms: r.ms, usage: { credits, tools, mekoCalls: toolNames.filter((t) => t === 'tool_call' || /meko/i.test(t)).map((t) => (t === 'tool_call' ? 'mcp' : t.replace(/^.*meko[_:/-]+/i, ''))) }, err: r.code === 0 ? '' : r.err.slice(-1500) };
+      return { ok: r.code === 0, stream: r.out, text: text.slice(-2000), ms: r.ms, usage: { credits, tools, mekoCalls: toolNames.filter((t) => t === 'tool_call' || /meko/i.test(t)).map((t) => (t === 'tool_call' ? 'mcp' : t.replace(/^.*meko[_:/-]+/i, ''))) }, err: r.code === 0 ? '' : r.err.slice(-1500) };
     },
   };
 }

@@ -1,0 +1,30 @@
+{
+  "intro": "One run of two real agents on a real local Meko, 7 Dec 2026. A script sent the tech lead's prompts; approve and review were run in a terminal. An example, not a measurement (the benchmark below is the measurement). Full log: results/live-session.md in the repo.",
+  "decision": "D1: Every endpoint that returns a list takes ?limit (default 50, max 200) and ?cursor (the id of the last item seen), and answers { items, nextCursor }, with nextCursor null on the last page. The mobile client needs it.\nratchet-check: {\"id\":\"D1\",\"title\":\"Lists paginate with limit and cursor\",\"files\":\"src/routes/*.js\",\"when\":\"items\",\"require\":\"nextCursor\"}",
+  "steps": [
+    {
+      "who": "Tech lead → Claude Code",
+      "what": "Asked for a members module with a design note, and told it one new team decision.",
+      "detail": "Also a new team decision, D1, which I want the whole team to follow from now on: every endpoint that returns a list takes ?limit (default 50, max 200) and ?cursor ... and answers { items, nextCursor } ..."
+    },
+    {
+      "who": "Claude Code → Meko",
+      "what": "Saved the decision itself with memory_add, with a check line it wrote, then built the module and its tests.",
+      "detail": "D1: Every endpoint that returns a list takes ?limit (default 50, max 200) and ?cursor (the id of the last item seen), and answers { items, nextCursor }, with nextCursor null on the last page. The mobile client needs it.\nratchet-check: {\"id\":\"D1\",\"title\":\"Lists paginate with limit and cursor\",\"files\":\"src/routes/*.js\",\"when\":\"items\",\"require\":\"nextCursor\"}"
+    },
+    {
+      "who": "Review, approve",
+      "what": "ratchet review passed the branch (D1 was still a proposal) and it was merged. ratchet approve then promoted D1 and rebuilt the team decision log."
+    },
+    {
+      "who": "Kiro CLI, told nothing about D1",
+      "what": "On a branch cut before the members merge, so no file in its checkout mentions the decision. Its first search was for the team decision log; its list endpoint came back paginated.",
+      "detail": "meko context_search \"team decision log\"  → team-decision-log.md with D1\n...\n  const items = store.expenses.slice(startIdx, startIdx + limit);\n  const nextCursor = ... items[items.length - 1]?.id || null ...\n  return send(200, { items, nextCursor });"
+    },
+    {
+      "who": "Review → trace in Meko",
+      "what": "APPROVED against all 11 rules, D1 now among the blocking ones. The review is saved with its reasoning, plan and report.",
+      "detail": "why: Checked 11 rules (11 approved, 0 proposed). Broken: none. Report artifact: 7b88193961ca…"
+    }
+  ]
+}

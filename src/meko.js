@@ -83,9 +83,10 @@ export class Meko {
    * @param {string} [o.datapackId] the datapack every call names unless it says otherwise
    * @param {string} [o.agentId] who is calling, `<client>:<project>`
    */
-  constructor({ transport, upload, datapackId = '', agentId = 'ratchet', env = process.env } = {}) {
+  constructor({ transport, upload, rest, datapackId = '', agentId = 'ratchet', env = process.env } = {}) {
     this.transport = transport || httpTransport(mekoTarget(env));
     this.upload = upload || null; // tests post the file somewhere else than fetch
+    this.restOverride = rest || null;
     this.datapackId = datapackId;
     this.agentId = agentId;
     this.nextId = 1;

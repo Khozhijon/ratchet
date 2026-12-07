@@ -25,7 +25,9 @@ const HELP = `ratchet: teach a standard once; every coding agent follows it.
   ratchet pending | ratchet approve <memory-id>...
       List proposed decisions; a person approves them into the shared knowledge base.
   ratchet trace <conversation-id>
-      Show a conversation's turns: reasoning, plan, and the Meko calls behind each.
+      Show a conversation's turns: reasoning (which rules, from where), plan, and the Meko calls.
+  ratchet report <artifact-hash>
+      Fetch a saved review report back from Meko.
   ratchet metrics
       The datapack's context size, token efficiency and relevance, from Meko.
   ratchet bench [--conditions silo,meko] [--scenario scenario.json] [--repeat 3] [--tasks T1,T2] [--out results] [--claude-model haiku] [--kiro-model claude-haiku-4.5]
@@ -125,6 +127,11 @@ async function main() {
       for (const c of turn.calls || []) say(`  meko ${c.tool || c.tool_name || ''} ${c.duration_ms ?? c.ms ?? ''}ms ${c.ok === false || c.success === false ? 'FAILED' : ''}`);
     }
     return;
+  }
+  if (cmd === 'report') {
+    const meko = client();
+    const conv = await meko.conversation('read a review report', { kind: 'report' });
+    return say((await meko.getArtifact(conv, rest[0])).text);
   }
   if (cmd === 'metrics') return say(JSON.stringify(await client().metrics(), null, 2));
   if (cmd === 'bench') {

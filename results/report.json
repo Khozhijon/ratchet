@@ -3672,9 +3672,10 @@
     }
   ],
   "notes": [
-    "v2 (silo vs Ratchet 0.1) was pre-registered: notes/bench-v2-preregistration.md. Its answer was no: 17 vs 15 of 21.",
+    "The v2 test (silo vs Ratchet 0.1) was written down before it ran: notes/bench-v2-preregistration.md. Nobody else timestamped it (this repo's first commit is later than the runs), so take that on trust. Its answer was no: 17 vs 15 of 21.",
     "Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.",
     "An earlier v1 scenario showed no benefit either, because its decisions were already visible in the code: notes/bench-v1-findings.md.",
-    "Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5), reviewer and ground-truth checker in every arm. The checker never asks Meko."
+    "Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5), reviewer and ground-truth checker in every arm. The checker never asks Meko.",
+    "Run on 1 Dec 2026 with the code of that day. Since then the review agent changed (first-try numbers are measured before it runs; rework rounds depend on it), and so did the pointer paragraph about saving a decision (the benchmark saved decisions itself). The benchmark has not been re-run."
   ]
 }

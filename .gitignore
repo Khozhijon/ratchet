@@ -12,3 +12,5 @@ video/nar/*.wav
 # personal working notes (contest digest, status)
 notes/RULES.md
 notes/STATUS.md
+# local hand-over note (personal)
+notes/handoff.md

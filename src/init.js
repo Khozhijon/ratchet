@@ -4,6 +4,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 
 import { join, resolve, dirname, basename } from 'node:path';
 import { rulesInText } from './rules.js';
 
+export const RULE_INDEX = 'ratchet-rules.json';
+
 export const CONFIG_FILE = '.ratchet.json';
 
 export function loadConfig(cwd) {
@@ -43,7 +45,10 @@ export async function codify(meko, { cwd, project, standardsDir = 'standards', l
     log(`uploaded ${f}${r.already_uploaded ? ' (already there)' : ''}`);
   }
   for (const u of uploaded) if (u.key) await waitIndexed(meko, conv, u.key, log);
-  const rules = files.flatMap((f) => rulesInText(readFileSync(join(dir, f), 'utf8')));
+  const rules = files.flatMap((f) => rulesInText(readFileSync(join(dir, f), 'utf8'), { kind: 'knowledge', id: f }));
+  // Search is ranked and can leave a rule out, which a merge gate must not do. So the checkable
+  // lines are also kept, complete, as one content-addressed artifact that review reads back.
+  const index = await meko.putArtifact(conv, RULE_INDEX, JSON.stringify(rules, null, 1) + '\n', 'application/json');
   await meko.addTurn(conv, {
     input: `Codify ${project}: upload ${files.length} standards files.`,
     output: `Datapack ${name} holds ${files.length} files with ${rules.length} checkable rules.`,
@@ -51,7 +56,7 @@ export async function codify(meko, { cwd, project, standardsDir = 'standards', l
     plan: ['Create or find the datapack.', 'Upload each standards file to its knowledge base.', 'Wait until each is indexed.'],
     metadata: { kind: 'codify', files: files, rules: rules.map((r) => r.id) },
   });
-  const config = { project, datapack_id: datapackId, datapack_name: name };
+  const config = { project, datapack_id: datapackId, datapack_name: name, rules_artifact: index.content_hash };
   writeFileSync(join(cwd, CONFIG_FILE), JSON.stringify(config, null, 2) + '\n');
   return { ...config, files, rules };
 }
@@ -87,7 +92,10 @@ Before you write or change code:
 
 When a person tells you a new team decision (a convention, a library to use or avoid), save it with
 \`memory_add\` in that datapack, text starting with its id, for example
-\`D7: <decision>. <why>\`. A person approves it later; until then it is a proposal.
+\`D7: <decision>. <why>\`. If a program could check it, add a second line to the same memory:
+\`ratchet-check: {"id":"D7","title":"<short>","files":"src/routes/*.js","require":"<regex every such file must contain>"}\`
+(use \`forbid\` instead of \`require\` for something that must not appear; \`when\` is an optional regex that
+limits the rule to files containing it). A person approves it later; until then it is a proposal.
 
 When you finish, record your turn with \`conversation_add_message\`: what you were asked, what you
 did, your reasoning, your plan, and in metadata the rule and decision ids you followed. Agent id:

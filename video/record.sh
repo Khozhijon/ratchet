@@ -1,7 +1,8 @@
 #!/bin/bash
 # Records the terminal scenes of the demo video as asciinema casts: real `ratchet` commands
 # against the local Meko, in a throwaway copy of the demo project. No coding agents, no credits.
-#   video/record.sh            -> video/build/s1.cast s3.cast s4.cast s5.cast s7.cast
+#   video/record.sh            -> video/build/s1.cast s3.cast s4.cast s5.cast
+# (s4 is not used in the video: it gives this throwaway project the approved decision D1 that s5 shows.)
 # The commands are typed by a helper so the viewer can read them; the output is the real output.
 set -e
 R="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,13 +12,14 @@ export MEKO_HOME="$R/.meko"
 export GOMAXPROCS=3 OMP_NUM_THREADS=3 ORT_NUM_THREADS=3 UV_THREADPOOL_SIZE=3
 
 if [ "$1" != "--scene" ]; then
-  until [ "$(python3 -c 'import os;print(int(os.getloadavg()[1] < 15))')" = 1 ]; do echo "load high, waiting"; sleep 120; done
+  # These are a few short commands; SKIP_LOAD_WAIT=1 runs them (still niced) on a busy machine.
+  until [ -n "$SKIP_LOAD_WAIT" ] || [ "$(python3 -c 'import os;print(int(os.getloadavg()[1] < 15))')" = 1 ]; do echo "load high, waiting"; sleep 120; done
   curl -fsS -o /dev/null http://127.0.0.1:7777/ 2>/dev/null || (cd "$R/vendor" && nice -n 19 ./meko-1.20261126.1/bin/meko start)
   rm -rf "$DEMO"; mkdir -p "$DEMO/silo" "$DEMO/app"
   cp -R "$R/demo/tiny-ledger/." "$DEMO/silo/"; cat "$R"/demo/tiny-ledger/standards/*.md > "$DEMO/silo/CLAUDE.md"; cp "$R/demo/silo/AGENTS.md" "$DEMO/silo/"
   cp -R "$R/demo/tiny-ledger/." "$DEMO/app/"; ln -s "$R/video" "$DEMO/video"
   (cd "$DEMO/app" && git init -q && git add -A && git -c user.name=demo -c user.email=demo@example.invalid commit -qm "tiny-ledger")
-  for s in s1 s3 s4 s5 s7; do
+  for s in s1 s3 s4 s5; do
     asciinema rec -q --overwrite --cols 104 --rows 30 -c "bash $0 --scene $s" "$B/$s.cast"
   done
   echo "RECORDED: $(ls "$B"/*.cast | wc -l) casts"
@@ -43,7 +45,7 @@ s3)
   cd "$DEMO/app"
   say "Codify: upload the team's standards and ADRs into one Meko datapack."
   t "ls standards"
-  t "ratchet init --project tiny-ledger --agents claude,kiro"
+  t "ratchet init --project tiny-ledger-demo --agents claude,kiro"
   git add -A >/dev/null; git -c user.name=demo -c user.email=demo@example.invalid commit -qm "ratchet init" >/dev/null
   t "cat CLAUDE.md"
   sleep 2 ;;
@@ -80,15 +82,11 @@ export const routes = [
   { method: 'GET', path: '/members', handler: async () => send(200, { items: store.members }) },
 ];
 JS
-  say "A change arrives for review: a members module."
+  say "A change written for this demo: a members module with a stray console.log and an unpaginated list."
   t "git status --short"
   t "ratchet review --title 'Add members'"
   CONV=$(ratchet review --title 'Add members (trace)' 2>/dev/null | grep -o 'ratchet trace [^ ]*' | cut -d' ' -f3)
   say "Every finding came from Meko. The review itself is saved back as a decision trace:"
   t "ratchet trace $CONV | head -24"
-  sleep 2 ;;
-s7)
-  cd "$R"
-  t "npm test 2>&1 | grep -E '^# (tests|pass|fail)'"
   sleep 2 ;;
 esac

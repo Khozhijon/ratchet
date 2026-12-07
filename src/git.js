@@ -7,7 +7,8 @@ export const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
 
 /**
- * What changed since `base` (a commit), including files not yet committed or tracked.
+ * What changed since `base` (a commit) under `cwd`, including files not yet committed or tracked.
+ * Paths are relative to `cwd`, so a project can live in a folder of a bigger repository.
  * @returns {{files: Array, exists: (p:string)=>boolean, stat: string}}
  */
 export function changeSince(cwd, base = 'HEAD') {
@@ -15,12 +16,12 @@ export function changeSince(cwd, base = 'HEAD') {
   const untracked = git(cwd, 'ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean);
   if (untracked.length) git(cwd, 'add', '--intent-to-add', '--', ...untracked);
   try {
-    const diff = git(cwd, 'diff', '--unified=0', '--no-color', '--no-ext-diff', base);
+    const diff = git(cwd, 'diff', '--relative', '--unified=0', '--no-color', '--no-ext-diff', base);
     const files = parseDiff(diff).map((f) => {
       const abs = join(cwd, f.path);
       return { ...f, content: existsSync(abs) ? readFileSync(abs, 'utf8') : null };
     });
-    const stat = git(cwd, 'diff', '--stat', base).trim();
+    const stat = git(cwd, 'diff', '--relative', '--stat', base).trim();
     return { files, exists: (p) => existsSync(join(cwd, p)), stat, diff };
   } finally {
     if (untracked.length) git(cwd, 'reset', '-q', '--', ...untracked);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdtempSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Meko } from '../src/meko.js';
@@ -24,7 +24,7 @@ function repo() {
 test('init codifies the standards into one datapack and writes pointer files, not rulebooks', async () => {
   const dir = repo();
   const f = fakeMeko();
-  const meko = new Meko({ transport: f.transport, upload: f.upload });
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
   const cfg = await codify(meko, { cwd: dir, project: 'tiny-ledger' });
   assert.equal(cfg.datapack_name, 'ratchet/tiny-ledger');
   assert.equal(cfg.rules.length, 10);
@@ -43,7 +43,7 @@ test('init codifies the standards into one datapack and writes pointer files, no
 test('review blocks approved rules, warns on proposed decisions, and saves its trace', async () => {
   const dir = repo();
   const f = fakeMeko();
-  const meko = new Meko({ transport: f.transport, upload: f.upload, agentId: 'ratchet:tiny-ledger' });
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest, agentId: 'ratchet:tiny-ledger' });
   await codify(meko, { cwd: dir, project: 'tiny-ledger' });
   writeFileSync(join(dir, 'src/routes/members.js'), `import { randomUUID } from 'node:crypto';\nimport { send } from '../lib/send.js';\nexport const routes = [{ method: 'GET', path: '/members', handler: async () => { console.log('hi'); return send(200, { items: [randomUUID()] }); } }];\n`);
 
@@ -59,7 +59,7 @@ test('review blocks approved rules, warns on proposed decisions, and saves its t
   assert.ok(turn.reasoning && turn.plan.length === 3);
   assert.ok(turn.metadata.rules_used.some((u) => u.id === 'R2' && u.from === 'knowledge'));
   assert.ok(f.state.artifacts.has(r1.artifact.content_hash));
-  assert.ok(r1.tokens.searches >= 2 && r1.tokens.sent > 0);
+  assert.equal(r1.rules.length, 11, 'all ten standards and the proposal, not a ranked few');
 
   await approveDecisions(meko, conv, [memoryId]);
   const r2 = await review(meko, { cwd: dir, title: 'members again' });
@@ -67,6 +67,33 @@ test('review blocks approved rules, warns on proposed decisions, and saves its t
   assert.equal(r2.warnings.length, 0);
   // The review never stages or commits anything.
   assert.equal(git(dir, 'status', '--porcelain').trim(), '?? .ratchet.json\n?? src/routes/members.js');
+});
+
+test('review reads every standard, so a violation no search would name is still caught', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  writeFileSync(join(dir, 'src/lib/a.js'), `export default function a() { console.log(parseFloat('1')); throw new Error(String(Date.now())); }\n`);
+  const r = await review(meko, { cwd: dir, title: 'planted' });
+  assert.deepEqual(r.blocking.map((v) => v.rule), ['R1', 'R2', 'R3', 'R5', 'R6']);
+});
+
+test('review works for a project in a folder of a bigger repository', async () => {
+  const top = mkdtempSync(join(tmpdir(), 'ratchet-mono-'));
+  const dir = join(top, 'services', 'ledger');
+  cpSync(new URL('../demo/tiny-ledger', import.meta.url).pathname, dir, { recursive: true });
+  git(top, 'init', '-q', '--template=');
+  git(top, 'config', 'user.email', 't@t');
+  git(top, 'config', 'user.name', 't');
+  git(top, 'add', '-A');
+  git(top, 'commit', '-q', '-m', 'base');
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  appendFileSync(join(dir, 'src/app.js'), `console.log('x');\n`);
+  const r = await review(meko, { cwd: dir, title: 'nested' });
+  assert.deepEqual(r.blocking.map((v) => [v.rule, v.path]), [['R2', 'src/app.js']]);
 });
 
 test('drift shows the rules copied into each agent file disagreeing', () => {

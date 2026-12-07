@@ -1,30 +1,60 @@
 # Ratchet
 
-**Teach a standard once. Every coding agent follows it.**
+**Teach a standard once. Every coding agent on the team gets it.**
 
-Ratchet keeps a team's coding standards, architecture decisions and the decisions it makes along
-the way in one [Meko](https://mekodata.ai) datapack. Claude Code and Kiro CLI both read and write
-that datapack over MCP, and a review agent checks every change against the same memory before it
-merges. When the tech lead tells one agent "from now on, ids come from `newId()`", the other agent
-follows it in its next session without being told.
+For teams that use more than one coding agent. Today each tool has its own rules file, the copies
+drift, and a decision you give one agent in a chat never reaches the other. Ratchet keeps the
+standards, the architecture decisions and the decisions made along the way in one
+[Meko](https://mekodata.ai) datapack:
+
+- **One agent hears it.** It saves the decision to Meko; a person approves it.
+- **Every agent gets it.** Claude Code and Kiro CLI fetch the team's decision log before they code.
+- **A reviewer holds them to it.** `ratchet review` checks each change against every rule in the
+  datapack and records which rule came from where. It is a program, not a model: no tokens, same
+  verdict every time.
+
+Measured on a six-feature benchmark: with a rules file per tool, the other agent broke a new
+decision 17 times of 21; with Ratchet's decision log, 2 of 21 (an exploratory follow-up; the first
+version did not help, and it is all [below](#benchmark-results)).
 
 Built for **ContextCon: Remember Everything** (Yugabyte), Challenge 1: *One Memory, Every Coding Agent*.
 
-**Demo video:** https://youtu.be/oAXMIeMp9kg (3:19) · **Results page:** https://khozhijon.github.io/ratchet/ · **Slides:** [notes/slides.pdf](notes/slides.pdf)
+**Demo video:** https://youtu.be/oAXMIeMp9kg · **Live page:** https://khozhijon.github.io/ratchet/ · **Slides:** [notes/slides.pdf](notes/slides.pdf)
+
+## One real session
+
+One run of two real agents on a real local Meko ([full log](results/live-session.md)). A script sent
+the tech lead's prompts; approve and review were run in a terminal.
+
+| Step | What happened |
+|---|---|
+| Claude Code builds `members` | Asked for a design note, the code and tests, and told one new decision, D1 (list endpoints paginate). It saved D1 to Meko itself with `memory_add`, with a check line it wrote. |
+| Review, merge | `ratchet review` passed the branch (D1 still a proposal). |
+| Approve | `ratchet approve` promoted D1 and rebuilt the team decision log. |
+| Kiro CLI builds `expenses` | Told nothing about D1, on a branch cut *before* the merge, so no file in its checkout mentions it. Its first search was for the decision log, and its `GET /expenses` came back `{ items, nextCursor }`. |
+| Review | Approved against all 11 rules, D1 now blocking; the trace is saved in Meko. |
+
+It is one run, so it shows the mechanism, not how often it works. That is what the benchmark is for.
 
 <!-- RESULTS:START -->
-## Results
+## Benchmark results
 
-Six features, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the tech lead states a new
-team decision to the agent that just worked, and no file shows it yet. Can the *other* agent follow it?
-There are 21 chances per set-up (7 task–decision pairs × 3 runs).
+Six features, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the team makes a new
+decision that no file in the project shows yet. Does the *other* agent follow it? There are
+21 chances per set-up (7 task–decision pairs × 3 runs).
+
+The benchmark script plays the tech lead. In the Ratchet set-ups it saves each decision itself, with
+`memory_add` under the told agent's id, and approves it; in the rules-file set-up it writes the
+decision into that agent's file. So the benchmark measures whether the other agent *follows* a saved
+decision, not whether an agent saves one (the traced session above shows that part once).
 
 - **A rules file per tool:** the other agent broke the decision **17 times of 21**.
 - **Ratchet 0.1** (agents search Meko with their own queries): **15 of 21**. Not better. This was the
-  pre-registered test, and its answer was no.
+  test written down before the run, and its answer was no.
 - **Ratchet 0.2** (plus a team decision log in Meko that every agent fetches first): **2 of 21**,
-  with rework rounds down from 12 to 4. It costs more: 15% more Claude Code tokens and
-  32% more Kiro credits than the rules-file set-up.
+  with rework rounds down from 12 to 4. It costs more: 15% more Claude Code input tokens
+  and 32% more Kiro credits than the rules-file set-up. This is an **exploratory** result:
+  0.2 was designed after seeing 0.1 fail, on the same tasks.
 
 | | **Before: a rules file per tool** | **Ratchet 0.1: agents search Meko** | **Ratchet 0.2: + team decision log** |
 |---|---|---|---|
@@ -73,66 +103,85 @@ There are 21 chances per set-up (7 task–decision pairs × 3 runs).
 | T5 Balances | claude | R4×1 | 1 |
 | T6 A member's share of each expense | kiro | R6×1 | 1 |
 
-- v2 (silo vs Ratchet 0.1) was pre-registered: notes/bench-v2-preregistration.md. Its answer was no: 17 vs 15 of 21.
+- The v2 test (silo vs Ratchet 0.1) was written down before it ran: notes/bench-v2-preregistration.md. Nobody else timestamped it (this repo's first commit is later than the runs), so take that on trust. Its answer was no: 17 vs 15 of 21.
 - Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.
 - An earlier v1 scenario showed no benefit either, because its decisions were already visible in the code: notes/bench-v1-findings.md.
 - Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5), reviewer and ground-truth checker in every arm. The checker never asks Meko.
+- Run on 1 Dec 2026 with the code of that day. Since then the review agent changed (first-try numbers are measured before it runs; rework rounds depend on it), and so did the pointer paragraph about saving a decision (the benchmark saved decisions itself). The benchmark has not been re-run.
 
 What went wrong in 0.1, and why the log fixes it: the agents did search Meko (42 searches), but with
 generic queries ("coding standards for routes..."). Meko returns the few chunks above its relevance
-cutoff, and for such queries those are always standards, never a decision added later. A decision
+cutoff, and for such queries those were always standards, never a decision added later. A decision
 came back only when the query named it, and an agent starting a new task can't know what to name.
 Ratchet 0.2 rebuilds one `team-decision-log.md` in the datapack from Meko's promoted memories on
 every approval, and every agent's pointer asks for it with one fixed query first. Details:
 `notes/bench-v2-results.md`.
 <!-- RESULTS:END -->
 
-## The problem
+### The benchmark's method
 
-A team that uses two coding agents keeps two rules files: `CLAUDE.md` for Claude Code,
-`AGENTS.md` or `.kiro/steering/` for the others. They start as copies and drift. A decision made in
-one agent's session lives in that session, or in that tool's file if someone remembers to write it
-down. The next agent repeats the mistake, the reviewer sends it back, and everyone pays for the
-rework in time and tokens.
+`ratchet bench` runs six features on the demo project `tiny-ledger` (a shared-expenses API),
+alternating Claude Code and Kiro CLI, in two set-ups:
 
-`ratchet drift` on the demo team's two files: 6 of the 10 rules in `CLAUDE.md` are missing from the
-`AGENTS.md` Kiro reads, and R6 says the opposite there ("use `Date.now()`").
+- **silo** (before): Claude Code's `CLAUDE.md` holds the full current rulebook; Kiro reads an
+  `AGENTS.md` copied months ago. A new decision is written into the rules file of the agent that was
+  told.
+- **meko** (after): the datapack holds the standards, each agent's file is a pointer, and a new
+  decision is saved to the datapack as a memory and approved.
+
+Decisions are made after T1 (told to Claude Code: D1, list endpoints paginate), T2 (to Kiro: D2,
+deletes are soft) and T3 (to Claude Code: D3, route modules export `docs`). No file shows a decision
+when the other agent's next task starts, and no prompt mentions one, so T2–T6 test whether one agent
+follows what the other was told. Prompts, models and the reviewer are the same in both set-ups.
+**Scoring never asks Meko:** a ground-truth checker holds every rule and every decision made so far.
+On violations or failing tests the reviewer sends the change back, up to two rework rounds. How
+often each agent called Meko is read from Claude Code's and Kiro's own event streams, so an agent
+that silently lost its Meko connection cannot pass as a clean run.
+
+The scenario is `demo/scenario.json`; the old Kiro file is `demo/silo/AGENTS.md`. Every run is in
+`results/`, and the write-ups, including the negative results, are in `notes/`.
+
+## Why not one shared rules file in git?
+
+It is the obvious alternative, and the benchmark did **not** measure it: a single file that both
+tools read would give both the same text. If that is all you need, use it. What Ratchet adds:
+
+- the agent saves the decision itself, mid-session, attributed to it, with no commit to remember;
+- other agents can see it at once as a proposal, and it only blocks after a person approves it;
+- every review leaves a trace in Meko: which rules were checked and which standard or memory each
+  broken one came from.
 
 ## How it works
 
 ```
-             ┌──────────────── one Meko datapack: ratchet/<project> ────────────────┐
-             │ knowledge: standards, ADRs, API conventions   (uploaded once)       │
-             │ memory:    decisions learned in sessions      (proposed → approved) │
-             │ conversations + reasoning + plan               (decision traces)    │
-             │ artifacts: review reports                                            │
-             └───────▲──────────────────▲──────────────────────▲───────────────────┘
-       context_search│ memory_add       │ context_search        │ context_search, artifact_put,
-                     │                  │                       │ conversation_add_message
-              Claude Code           Kiro CLI             ratchet review (gate)
-              (CLAUDE.md:           (.kiro/steering:     blocks approved rules,
-               a pointer)            a pointer)          warns on proposed ones
+             +---------------- one Meko datapack: ratchet/<project> ----------------+
+             | knowledge: standards, ADRs, API conventions, team decision log       |
+             | memory:    decisions learned in sessions       (proposed -> approved)|
+             | conversations with reasoning and plan          (decision traces)     |
+             | artifacts: rule index, review reports                                |
+             +-------^------------------^-----------------------^-------------------+
+       context_search|                  | context_search        | artifact_get, promoted memories,
+       memory_add    |                  | memory_add            | artifact_put, conversation_add_message
+                Claude Code          Kiro CLI              ratchet review (gate)
+                (CLAUDE.md:          (.kiro/steering:      blocks approved rules,
+                 a pointer)           a pointer)           warns on proposed ones
 ```
 
-1. **Codify** (`ratchet init`): creates the datapack, uploads `standards/*.md` (style guide, ADRs,
-   API conventions) into its knowledge base, and writes a short pointer file for each agent
-   (`CLAUDE.md`, `AGENTS.md`, `.kiro/steering/team-context.md`) that says where the standards are and
-   how to use them. No rules are copied, so there is nothing to drift.
-2. **Learn once** (`ratchet learn`, or the agent's own `memory_add`): a decision stated in one
-   agent's session is saved as a memory, visible to every agent at once as a *proposal*. A person
-   approves it (`ratchet approve`), which promotes it into the datapack's shared knowledge with
-   `memory_promote`, then rebuilds the datapack's **team decision log** (`team-decision-log.md`) from
-   Meko's promoted memories. Proposed decisions warn; approved ones block.
+1. **Codify** (`ratchet init`): creates the datapack, uploads `standards/*.md` into its knowledge
+   base, stores every machine-checkable line as one rule-index artifact, and writes a short pointer
+   file for each agent (`CLAUDE.md`, `AGENTS.md`, `.kiro/steering/team-context.md`). No rules are
+   copied into the pointers, so there is nothing to drift.
+2. **Learn once** (the agent's own `memory_add`, or `ratchet learn`): a decision is saved as a
+   memory, a *proposal*. A person approves it (`ratchet approve`), which promotes it with
+   `memory_promote` and rebuilds the datapack's **team decision log** (`team-decision-log.md`) from
+   Meko's promoted memories.
 3. **Decisions first, then search**: before coding, each agent fetches the decision log with one
-   fixed `context_search` ("team decision log") and follows every decision in it. Then it searches
-   with the task and the files it will touch for the standards that apply. (The first step is there
-   because the benchmark showed that an agent's own queries almost never surface a decision made
-   after the standards; see Results.)
-4. **Review** (`ratchet review`): for each changed file the review agent searches the datapack, runs
-   the machine check of every rule it found on the added lines and new files, and records the
-   review in Meko: a conversation turn with its reasoning, plan and the id of every memory or
-   knowledge chunk it applied (the decision trace), and the report as an artifact. Exit code 1 if an
-   approved rule is broken, so it works as a pre-commit hook or CI step.
+   fixed `context_search` ("team decision log"), then searches for the standards its task needs.
+4. **Review** (`ratchet review`): reads the *complete* rule set from Meko (rule-index artifact,
+   promoted memories, pending proposals), runs each rule's check on the added lines and new files,
+   and records the review: a conversation turn with its reasoning and plan, and the report as an
+   artifact (`ratchet report <hash>`, or `artifact_get` from an agent). Exit code 1 if an approved
+   rule is broken, so it works as a pre-merge hook or CI step.
 
 Rules are plain text that people and agents read. Each carries one line a program can check:
 
@@ -144,56 +193,40 @@ ratchet-check: {"id":"R2","title":"Log through log()","files":"src/**/*.js","exc
 
 Checks: `forbid` (a pattern in added lines), `require` (a pattern a matching file must contain,
 optionally only `when` it contains another), `name` (file-name pattern for new files) and `sibling`
-(a new file needs a companion, such as its test). The line travels with the rule through knowledge
-chunks, memories, promotion and Meko Cloud, so no side store is needed.
+(a new file needs a companion, such as its test). The line travels with the rule into memories and
+promoted memories, so a decision carries its own check.
 
-### Meko features used
+## What did not work
+
+- **Search for a merge gate.** The first review agent asked Meko which rules applied to each changed
+  file. Over 18 benchmark reviews it retrieved on average 65% of the applicable rules (worst case
+  22%; 69% and 33% in the 0.2 runs) and pulled 13,000–47,000 context tokens to do it, although the
+  three standards files are only 7 KB. Ranked search is the right tool for an agent looking for
+  help and the wrong one for a gate that must not skip a rule. The reviewer now reads the whole rule
+  set.
+- **Agents searching on their own.** Ratchet 0.1 left it to each agent to query Meko; new decisions
+  almost never came back (see below). Hence the fixed query for a decision log.
+- **A first benchmark that measured nothing.** Its decisions were already visible in the code, so
+  both set-ups just copied them (`notes/bench-v1-findings.md`).
+
+## Meko features used
 
 | Meko | What Ratchet does with it |
 |---|---|
 | Datapack | One per project: `ratchet/<project>` |
-| Knowledge base (`knowledgebase_upload_document`, hybrid search) | Standards, ADRs and API conventions, uploaded once |
-| `context_search` | Agents and the review agent fetch only the rules for the files at hand |
-| Memory (`memory_add`) | Decisions learned in a session, attributed to the agent that learned them |
+| Knowledge base (`knowledgebase_upload_document`) | Standards, ADRs, API conventions, and the team decision log |
+| `context_search` | Agents fetch the decision log, then the standards for their task |
+| `memory_add` | Decisions learned in a session, attributed to the agent that learned them |
 | `memory_promote` | A person's approval turns a proposal into shared, blocking knowledge |
-| Promoted memories (REST) → knowledge document | The team decision log, rebuilt from Meko on every approval, so Meko stays the one source |
-| Conversations with `reasoning` and `plan` | Every review and every codify step is a traced turn |
-| Artifacts (`artifact_put`) | Each review report, fetched back whole by the next agent |
-| `datapack_metrics`, token savings | Context size, tokens sent vs. the whole rulebook, relevance |
-| Multiple agent connections | Claude Code and Kiro CLI on the same datapack |
-
-## Before vs after: the benchmark
-
-`ratchet bench` runs six features on the demo project `tiny-ledger` (a shared-expenses API),
-alternating Claude Code and Kiro CLI, in two set-ups:
-
-- **silo** (before): Claude Code's `CLAUDE.md` holds the full current rulebook; Kiro reads an
-  `AGENTS.md` copied months ago. When the tech lead states a decision after a task, it is written
-  into the rules file of the agent that was told (the best case for this set-up).
-- **meko** (after): the datapack holds the standards; each agent's file is a pointer; the decision is
-  saved to the datapack as a memory and approved.
-
-Decisions are stated after T1 (to Claude Code: D1, list endpoints paginate), T2 (to Kiro: D2,
-deletes are soft) and T3 (to Claude Code: D3, route modules export `docs`). No file shows a decision
-when the other agent's next task starts, and no prompt mentions one, so T2–T6 test whether one agent
-follows what the other was told. (A first scenario whose decisions were already visible in the code
-measured nothing: both set-ups just copied the code. See `notes/bench-v1-findings.md`.) Prompts, models and the
-reviewer are the same in both set-ups. **Scoring never asks Meko:** a ground-truth checker holds
-every rule and every decision stated so far. On violations or failing tests the same reviewer sends
-the change back, up to two rework rounds. Measured per task: rules broken on the first try, rework
-rounds, rules still broken, tests, Claude Code tokens and cost, Kiro credits, time, and how often
-each agent called Meko itself (read from Claude Code's and Kiro's own event streams, so an agent
-that silently lost its Meko connection cannot pass as a clean run). In the meko
-set-up the review agent's retrieval is measured too: which applicable rules it found (recall) and
-how many context tokens it sent compared with the whole rulebook.
-
-The scenario is `demo/scenario.json` (the first one is `demo/scenario-v1.json`); the old Kiro file is
-`demo/silo/AGENTS.md`. Every run is in `results/`, and the write-ups, including the pre-registration and the
-negative results, are in `notes/`.
+| Promoted memories (REST), `memory_get_all` | The reviewer reads approved decisions and pending proposals; the decision log is rebuilt from them |
+| Artifacts (`artifact_put`, `artifact_get`) | The complete rule index; every review report |
+| Conversations with `reasoning` and `plan` | Every review and every codify step is a traced turn (`ratchet trace`) |
+| `datapack_metrics` (`ratchet metrics`) | Context size and relevance as Meko reports them |
+| Several agent connections | Claude Code and Kiro CLI on the same datapack |
 
 ## Run it
 
-Needs Node 22+ and Meko. Everything below is free.
+Needs Node 22+, git and Meko. Everything below is free.
 
 ```bash
 # 1. Meko, locally (open source, no account): https://github.com/yugabyte/meko
@@ -201,46 +234,67 @@ curl -fsSL https://mekodata.ai/install.sh | sh
 meko start
 
 # 2. Ratchet
-git clone <this repo> && cd ratchet
-npm test                       # 21 tests, against an in-memory stand-in for Meko's MCP API
+git clone https://github.com/Khozhijon/ratchet && cd ratchet
+npm test                       # tests run against an in-memory stand-in for Meko
 
-# 3. Codify a project and point your agents at Meko
-cd demo/tiny-ledger
-node ../../bin/ratchet.js init --project tiny-ledger
+# 3. A throwaway project: codify its standards
+R="$PWD"
+cp -R demo/tiny-ledger /tmp/tiny-ledger && cd /tmp/tiny-ledger
+git init -q && git add -A && git commit -qm start
+node "$R/bin/ratchet.js" init --project tiny-ledger --agents claude,kiro
+git add -A && git commit -qm "team context lives in Meko"
+
+# 4. Break a rule, and let the reviewer catch it
+printf "export const routes = [];\nconsole.log('hi');\n" > src/routes/demo.js
+node "$R/bin/ratchet.js" review          # exits 1: R2 and R7
+
+# 5. Point your agents at Meko, then work
 meko agent connect claude
 meko agent connect kiro
 
-# 4. Work, then review
-node ../../bin/ratchet.js review
-node ../../bin/ratchet.js learn --id D1 --title "Ids come from newId()" \
-  --text "Every id is made by newId(prefix) from src/lib/id.js." \
-  --check '{"files":"src/**/*.js","exclude":"src/lib/id.js","forbid":"randomUUID"}'
-node ../../bin/ratchet.js approve <memory-id>
-node ../../bin/ratchet.js trace <conversation-id>
-
-# 5. The benchmark (uses your Claude Code and Kiro CLI sign-ins)
-cd ../.. && node bin/ratchet.js bench --repeat 3 --out results
-node scripts/fill-readme.js && node scripts/build-site.js
+# 6. The people side
+node "$R/bin/ratchet.js" pending                 # decisions agents saved
+node "$R/bin/ratchet.js" approve <memory-id>     # now it blocks
+node "$R/bin/ratchet.js" trace <conversation-id> # which rules a review used
 ```
 
+See the drift between two copied rules files (from the repo folder):
+
+```bash
+mkdir -p /tmp/drift && cat demo/tiny-ledger/standards/*.md > /tmp/drift/CLAUDE.md
+cp demo/silo/AGENTS.md /tmp/drift/
+(cd /tmp/drift && node "$R/bin/ratchet.js" drift)   # 6 of 10 rules have drifted
+```
+
+The benchmark (uses your own Claude Code and Kiro CLI sign-ins and credits):
+`node bin/ratchet.js bench --repeat 3 --out results`.
+
 Ratchet talks to Meko at `MEKO_URL` (default `http://127.0.0.1:7777`) with `MEKO_TOKEN` or the local
-install's `~/.meko/client.token`. The same tool calls work against Meko Cloud, whose datapacks run
-on YugabyteDB (Postgres-compatible): set `MEKO_URL` and a key, or link a local Meko with
-`meko cloud-link`.
+install's `~/.meko/client.token`.
+
+## Limits
+
+- Checks are patterns. A decision that cannot be written as one still reaches the agents through the
+  log, but the reviewer cannot enforce it, and a pattern can be satisfied without meeting its intent.
+- A standards file edited later needs `ratchet init` again to refresh the rule index.
+- The reviewer reads the first 100 approved decisions.
+- Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
+- One demo project, one small model per agent, three runs per set-up.
 
 ## Code
 
 | Path | What |
 |---|---|
-| `src/meko.js` | Meko client: MCP over Streamable HTTP, no dependencies |
+| `src/meko.js` | Meko client: MCP over Streamable HTTP and REST, no dependencies |
 | `src/rules.js` | Rule check lines, glob matching, diff parsing, the checker |
 | `src/review.js` | The review agent |
-| `src/learn.js` | Propose and approve decisions |
+| `src/learn.js` | Propose and approve decisions, rebuild the decision log |
 | `src/init.js` | Codify a project, agent pointer files, drift report |
 | `src/agents.js` | Headless Claude Code and Kiro CLI adapters, each given Meko through its own per-run MCP config |
 | `src/bench.js` | The before/after benchmark |
 | `src/report.js` | Combines every run into the results tables |
-| `src/site.js` | The results page |
+| `src/site.js` | The live page |
+| `scripts/live-session.js` | The traced two-agent session |
 | `demo/` | `tiny-ledger`, its standards, the scenario, the old Kiro rules file |
 | `test/` | Tests and an in-memory Meko stand-in |
 

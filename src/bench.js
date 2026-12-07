@@ -131,8 +131,6 @@ export async function runCondition({ demoDir, agents, condition, mekoFactory, me
         blocking: r.blocking.length,
         conversation: r.conversationId,
         artifact: r.artifact.content_hash,
-        contextTokensSent: r.tokens.sent,
-        contextTokensBaseline: r.tokens.baseline,
         rulesRetrieved: [...got],
         applicableRules: applicable,
         recall: applicable.length ? applicable.filter((id) => got.has(id)).length / applicable.length : null,

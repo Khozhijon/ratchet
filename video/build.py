@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Assemble the Ratchet demo video from the slide stills (scripts/render-slides.cjs), the real
-terminal recordings (video/record.sh, rendered with agg) and the Chatterbox narration
+"""Assemble the Ratchet demo video from the slide stills (scripts/render-slides.cjs), real terminal
+recordings (video/record.sh), replays of a real agent session (video/replay.py), both rendered with agg, and the Chatterbox narration
 (video/narrate.sh). Output: video/build/ratchet-demo.mp4 (1920x1080, under 5 minutes).
 Run with nice -n 19; ffmpeg is limited to 3 threads."""
 import json, os, subprocess, sys
@@ -60,15 +60,16 @@ def scene(key, parts):
 
 def main():
     st = lambda n: os.path.join(S, n)
-    casts = {k: gif(os.path.join(B, k + ".cast")) for k in ["s1", "s3", "s4", "s5", "s7"]}
+    casts = {k: gif(os.path.join(B, k + ".cast")) for k in ["s1", "s3", "s5", "r1", "r2"]}
     plan = [
         ("01", [("png", st("slide-01.png"), 1), ("gif", casts["s1"], 4)]),
-        ("02", [("png", st("slide-03.png"), 1)]),
+        ("02", [("png", st("slide-03.png"), 3), ("png", st("slide-09.png"), 2)]),
         ("03", [("gif", casts["s3"], 1)]),
-        ("04", [("gif", casts["s4"], 3), ("png", st("evidence-t2.png"), 1)]),
-        ("05", [("gif", casts["s5"], 1)]),
-        ("06", [("png", st("slide-07.png"), 1), ("png", st("site-1.png"), 1), ("png", st("slide-08.png"), 2)]),
-        ("07", [("gif", casts["s7"], 1), ("png", st("slide-10.png"), 1)]),
+        ("04", [("gif", casts["r1"], 1)]),
+        ("05", [("gif", casts["r2"], 4), ("png", st("slide-06.png"), 1)]),
+        ("06", [("gif", casts["s5"], 1)]),
+        ("07", [("png", st("slide-08.png"), 1), ("png", st("slide-09.png"), 3)]),
+        ("08", [("png", st("slide-10.png"), 2), ("png", st("site-1.png"), 2), ("png", st("slide-12.png"), 1)]),
     ]
     scenes = [scene(k, parts) for k, parts in plan]
     lst = os.path.join(B, "l-all.txt")
