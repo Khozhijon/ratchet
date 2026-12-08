@@ -14,7 +14,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 .rule{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid var(--bad);color:var(--bad);font-size:12px;margin:1px}.rule.dec{border-color:var(--dec);color:var(--dec)}.ok{color:var(--good)}.miss{color:var(--bad)}
 ol.trace{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}ol.trace li{padding:10px 0 10px 18px;position:relative}ol.trace li:before{content:"";position:absolute;left:-6px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .who{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}pre{background:color-mix(in srgb,var(--line) 45%,transparent);padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px;white-space:pre-wrap}
-.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.step{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px}.step b{display:block;margin-bottom:4px}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.step{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px}.step b{display:block;margin-bottom:4px}
 .tag{font-size:24px;font-weight:650;margin:0 0 10px}
 .try{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}label.chk{margin-top:8px;cursor:pointer}
@@ -95,7 +95,11 @@ _None._
 <div class="tile"><div class="label">Claude Code input tokens (M)</div><div class="nums"><span class="arm good" title="Before: a rules file per tool">4.77</span><span class="arrow">·</span><span class="arm " title="Ratchet 0.1: agents search Meko">6.79</span><span class="arrow">·</span><span class="arm " title="Ratchet 0.2: + team decision log">5.51</span></div></div>
 <div class="tile"><div class="label">Kiro credits</div><div class="nums"><span class="arm good" title="Before: a rules file per tool">8.99</span><span class="arrow">·</span><span class="arm " title="Ratchet 0.1: agents search Meko">12.01</span><span class="arrow">·</span><span class="arm " title="Ratchet 0.2: + team decision log">11.85</span></div></div>
 </div>
-<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. One rules file shared in git by both tools was not measured. The code has changed since these runs; they were not repeated. Every run is in the repo.</p>
+<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. The code has changed since these runs; they were not repeated. Every run is in the repo.</p>
+
+<h3>And against one rules file shared in git?</h3>
+<p>A later run on six new tasks, planned before it ran. On a single branch the shared file did at least as well: the other agent's decision was broken <b>0 of 14</b> times with the file and <b>1 of 12</b> with Ratchet, which also used about 2.5 times the Claude Code input tokens. (Ratchet's second run stopped at its last task when Kiro's free monthly limit ran out.)</p>
+<p>So if you have one repository, one branch and someone who writes every decision into the file, use the file. Ratchet is for the rest: an agent on an older branch, a second repository, a decision said in a chat, and a review that says which rule came from where. Those were shown, not measured.</p>
 
 <h2>How it works</h2>
 <div class="flow">
@@ -103,6 +107,8 @@ _None._
 <div class="step"><b>2 · Learn once</b>A decision stated in one agent's session is saved with <code>memory_add</code>; reviews warn on it. A person approves it, <code>memory_promote</code> shares it, and the team decision log is rebuilt.</div>
 <div class="step"><b>3 · Decisions first</b>Every agent fetches the decision log with one fixed <code>context_search</code>, then searches for the standards its files need.</div>
 <div class="step"><b>4 · Review</b><code>ratchet review</code> reads every machine-checkable rule from the datapack (no ranking, no model), checks the diff, saves a decision trace and the report.</div>
+<div class="step"><b>5 · Reviews teach</b>A blocked review saves one memory per broken rule. The decision log lists them, so the next agent reads what earlier work got wrong before it starts.</div>
+<div class="step"><b>6 · People stay in charge</b><code>ratchet pending</code> shows which files a proposed check skips. <code>ratchet retire</code> switches a standard off with a line in git; no memory can.</div>
 </div>
 
 <h2>The problem: copied rules drift</h2>

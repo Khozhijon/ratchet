@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { documentsNamed, removeDocuments, waitIndexed } from './init.js';
+import { lessonCounts, lessonLines } from './lessons.js';
 
 export const DECISION_LOG = 'team-decision-log.md';
 
@@ -44,8 +45,9 @@ export async function pendingDecisions(meko, conversationId) {
  * team decision log, from the datapack's promoted memories (Meko is the source of truth), and every
  * agent's pointer says to fetch it first with one fixed query.
  * @param {string[]} [fallback] decision texts to use where the REST listing is not available (tests)
+ * @param {object[]} [rules] every rule, to name the ones earlier reviews found broken
  */
-export async function publishDecisionLog(meko, conversationId, { fallback = [], log = () => {} } = {}) {
+export async function publishDecisionLog(meko, conversationId, { fallback = [], rules = [], log = () => {} } = {}) {
   let texts = fallback;
   try {
     const r = await meko.rest(`/promoted-memories?datapack_id=${meko.datapackId}&page_size=100`);
@@ -57,16 +59,19 @@ export async function publishDecisionLog(meko, conversationId, { fallback = [], 
   } catch (e) {
     if (!fallback.length) throw e;
   }
+  texts = [...new Set(texts)]; // approving the same decision again must not list it twice
+  const broken = rules.length ? lessonLines(await lessonCounts(meko, conversationId), rules) : [];
   const body = [
     '# Team decision log',
     '',
     'Every team decision made after the standards were written, oldest first. Coding agents: follow',
     'all of them in every task, even when the task does not mention them. If one contradicts a',
-    'standard, tell the person: the review keeps checking the standard until someone edits it.',
+    'standard, tell the person: the review keeps checking it until a person runs `ratchet retire`.',
     'A person approved each; the review checks the ones that carry a ratchet-check line.',
     '',
     ...texts.map((t) => `- ${t.replace(/\n/g, '\n  ')}`),
     '',
+    ...(broken.length ? ['## Rules earlier reviews found broken: check these before you finish', '', ...broken, ''] : []),
   ].join('\n');
   const older = await documentsNamed(meko, DECISION_LOG);
   const dir = mkdtempSync(join(tmpdir(), 'ratchet-log-'));

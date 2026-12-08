@@ -16,7 +16,8 @@ standards, the architecture decisions and the decisions made along the way in on
 Measured on a six-feature benchmark: with a rules file per tool, where nothing carries a decision
 from one agent to the other, the other agent broke it 17 times of 21; with Ratchet's decision log,
 2 of 21 (an exploratory follow-up; the first version did not help, and it is all
-[below](#benchmark-results)).
+[below](#benchmark-results)). Against **one rules file shared in git**, on a single branch, Ratchet
+did **not** do better and cost more ([when you need it](#when-do-you-need-this)).
 
 Built for **ContextCon: Remember Everything** (Yugabyte), Challenge 1: *One Memory, Every Coding Agent*.
 
@@ -65,7 +66,7 @@ The benchmark script plays the tech lead. In the Ratchet set-ups it saves each d
 decision into that agent's file. So the benchmark measures whether the other agent *follows* a saved
 decision, not whether an agent saves one (the traced session above shows that part once).
 In the rules-file set-up nothing carries a decision to the other agent, so its figure is what happens
-when decisions do not travel at all. One rules file read by both tools was not measured.
+when decisions do not travel at all. One rules file read by both tools was measured later, on new tasks: see below.
 
 - **A rules file per tool:** the other agent broke the decision **17 times of 21**.
 - **Ratchet 0.1** (agents search Meko with their own queries): **15 of 21**. Not better. This was the
@@ -163,23 +164,35 @@ On violations or failing tests that checker's findings go back to the agent, up 
 often each agent called Meko is read from Claude Code's and Kiro's own event streams, so an agent
 that silently lost its Meko connection cannot pass as a clean run.
 
+A third set-up, **shared**, is one current rulebook that both tools read
+(`--conditions shared,meko --scenario scenario-v4.json`).
+
 The scenario is `demo/scenario.json`; the old Kiro file is `demo/silo/AGENTS.md`. Every run is in
 `results/`, and the write-ups, including the negative results, are in `notes/`.
 
-## Why not one shared rules file in git?
+## When do you need this?
 
-It is the obvious alternative, and the benchmark did **not** measure it: a single file that both
-tools read would give both the same text. If that is all you need, use it. What Ratchet adds:
+A fair alternative is one rules file in git that every tool reads. We measured it: six new features,
+three new decisions, two runs per set-up, planned before the run
+([write-up](notes/bench-v4-results.md)).
 
-- the agent saves the decision itself, mid-session, attributed to it, with no commit to remember;
-- it reaches other repositories: a second one joins the same memory by copying `.ratchet.json`, and
-  D1 blocks there too ([log](results/live-session.md));
-- it reaches branches cut before it existed: in the session above Kiro's branch predated the merge,
-  so a rules-file edit made on the other branch would not have been in its checkout;
-- it is a proposal first (reviews only warn), and a person's approval puts it in the log every agent
-  fetches;
-- every review leaves a trace in Meko: which rules applied to the change, which were broken, and the
-  standard or memory each came from.
+| Other agent's decision, broken on first try | One shared rules file | Ratchet |
+|---|---|---|
+| Broken / chances | **0 / 14** | **1 / 12** |
+
+Ratchet also used about 2.5 times the Claude Code input tokens and more Kiro credits (its second run
+stopped at the last task, when Kiro's free monthly limit ran out). So:
+
+| Your situation | Use |
+|---|---|
+| One repository, one branch, and somebody writes each decision into the file | **The file.** It is simpler and cheaper. |
+| An agent is working on a branch cut before the decision | Ratchet: the file reaches it only after a merge and a pull |
+| The same decisions must hold in several repositories | Ratchet: a second repository joins by copying `.ratchet.json`, and D1 blocks there too ([log](results/live-session.md)) |
+| Decisions are made in a chat and nobody writes them down | Ratchet: the agent saves it, a person approves it |
+| You need to know which rule blocked a change and where it came from | Ratchet: every review leaves a trace in Meko |
+
+The last four rows are how it is built, each shown once or by construction. The benchmark does not
+measure them.
 
 ## How it works
 
@@ -203,7 +216,8 @@ tools read would give both the same text. If that is all you need, use it. What 
    copied into the pointers, so there is nothing to drift. Text you already have in those files is kept:
    the pointer is added under it, between two markers.
 2. **Learn once** (the agent's own `memory_add`, or `ratchet learn`): a decision is saved as a
-   memory, a *proposal*, which reviews warn on. A person approves it (`ratchet approve`), which promotes it with
+   memory, a *proposal*, which reviews warn on. `ratchet pending` shows which files its check would look
+   at, which it would skip, and which would fail today. A person approves it (`ratchet approve`), which promotes it with
    `memory_promote` and rebuilds the datapack's **team decision log** (`team-decision-log.md`) from
    Meko's promoted memories.
 3. **Decisions first, then search**: before coding, each agent fetches the decision log with one
@@ -213,6 +227,14 @@ tools read would give both the same text. If that is all you need, use it. What 
    and records the review: a conversation turn with its reasoning and plan, and the report as an
    artifact (`ratchet report <hash>`, or `artifact_get` from an agent). Exit code 1 if an approved
    rule is broken, so it works as a git hook ([examples/pre-push](examples/pre-push)).
+5. **Reviews teach**: a blocked review saves one memory per broken rule, and the decision log gains a
+   list of the rules reviews have found broken, so the next agent reads them before it starts. A memory
+   contributes only a rule id; the words come from the approved rule.
+6. **Rules can go** (`ratchet retire R6`): a person retires a standard that a newer decision replaces.
+   It is a line in `.ratchet.json`, read from the base commit, so no memory and no change under review
+   can switch a rule off.
+
+A staged run of these on a real local Meko: [results/features-live.md](results/features-live.md).
 
 Rules are plain text that people and agents read. Each carries one line a program can check:
 
@@ -247,7 +269,7 @@ promoted memories, so a decision carries its own check.
 | Datapack | One per project: `ratchet/<project>` |
 | Knowledge base (`knowledgebase_upload_document`) | Standards, ADRs, API conventions, and the team decision log |
 | `context_search` | Agents fetch the decision log, then the standards for their task |
-| `memory_add` | Decisions learned in a session, attributed to the agent that learned them |
+| `memory_add` | Decisions learned in a session, attributed to the agent that learned them; one lesson per rule a blocked review found broken |
 | `memory_promote` | A person's approval turns a proposal into shared, blocking knowledge |
 | Promoted memories (REST), `memory_get_all` | The reviewer reads approved decisions and pending proposals; the decision log is rebuilt from them |
 | Artifacts (`artifact_put`, `artifact_get`) | The complete rule index; every review report |
@@ -264,7 +286,7 @@ Needs Node 22+, git and Meko. Everything below is free.
 curl -fsSL https://mekodata.ai/install.sh | sh
 meko start
 
-# 2. Ratchet
+# 2. Ratchet (`npm install -g github:Khozhijon/ratchet` gives you a `ratchet` command; or clone it)
 git clone https://github.com/Khozhijon/ratchet && cd ratchet
 npm test                       # tests run against an in-memory stand-in for Meko
 
@@ -287,7 +309,7 @@ meko agent connect kiro
 node "$R/bin/ratchet.js" review --base main      # a whole branch; examples/pre-push does this on push
 node "$R/bin/ratchet.js" pending                 # decisions agents saved, with their check lines
 node "$R/bin/ratchet.js" decisions               # every approved one, read directly (no search)
-node "$R/bin/ratchet.js" approve <memory-id>     # now it blocks
+node "$R/bin/ratchet.js" approve D1             # now it blocks
 node "$R/bin/ratchet.js" trace <conversation-id> # which rules a review used
 ```
 
@@ -320,9 +342,10 @@ install's `~/.meko/client.token`.
   decisions, the fixed query returned all of 10, 20 and 30 of them
   ([results/decision-log-scale.json](results/decision-log-scale.json)). Beyond 30 is untested;
   `ratchet decisions` reads them without search.
-- A decision cannot yet replace an older one. A memory that reuses an id is checked beside the first
-  (so reusing an id cannot weaken a rule); retiring a rule means removing it in Meko or in the
-  standards files.
+- A memory that reuses a rule id is checked beside the first, so reusing an id cannot weaken a rule.
+  Replacing a standard is two steps by a person: approve the new decision, then `ratchet retire` the old
+  one. Only standards can be retired this way, not approved decisions.
+- The list of broken rules grows with use and is never trimmed yet.
 - A hosted CI runner cannot reach a Meko that runs on your own machine.
 - Decisions are read live from Meko. Standards are not, for the reviewer: its rule index is pinned in
   `.ratchet.json`, so after editing a standards file run `ratchet init` and commit; an old branch or a
@@ -334,7 +357,8 @@ install's `~/.meko/client.token`.
   itself. Meko's activity log would show who did.
 - The reviewer reads the first 100 approved decisions.
 - Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
-- One demo project, one small model per agent, three runs per set-up.
+- One demo project, one small model per agent, two or three runs per set-up.
+- On one branch it did not beat one shared rules file, and cost more (above).
 
 ## Code
 

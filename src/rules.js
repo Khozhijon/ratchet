@@ -72,6 +72,20 @@ export function appliedRules(rules, change) {
 }
 
 /**
+ * What a rule's check would do on the files given: which it looks at, which its file pattern names
+ * but its `when` leaves out, and which would fail. A person sees this before approving.
+ */
+export function reach(rule, tree) {
+  const named = tree.files.filter((f) => matches(rule.files || '**', f.path) && !matches(rule.exclude, f.path));
+  const looks = named.filter((f) => looksAt({ ...rule, name: undefined, sibling: undefined, forbid: rule.forbid ?? '(?!)' }, f));
+  return {
+    looks: looks.map((f) => f.path),
+    skips: named.filter((f) => !looks.includes(f)).map((f) => f.path),
+    fails: [...new Set(checkChange([rule], tree).map((v) => v.path))],
+  };
+}
+
+/**
  * Check a change against rules.
  * @param {Array} rules rules from rulesInText
  * @param {{files: Array<{path:string, added:Array<{line:number,text:string}>, isNew:boolean, content:string|null}>, exists:(p:string)=>boolean}} change

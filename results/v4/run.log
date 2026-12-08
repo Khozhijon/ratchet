@@ -1,0 +1,37 @@
+--- repeat 1 of 2: shared
+shared T1 Claude Code (haiku)
+shared T2 Kiro CLI (claude-haiku-4.5)
+shared T3 Claude Code (haiku)
+shared T4 Kiro CLI (claude-haiku-4.5)
+shared T5 Claude Code (haiku)
+shared T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 1 of 2: meko
+datapack ratchet/tiny-ledger-202612080824 = e221a0ba-8e9e-47cf-8bb5-2a5f6183ee20
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 2 of 2: shared
+shared T1 Claude Code (haiku)
+shared T2 Kiro CLI (claude-haiku-4.5)
+shared T3 Claude Code (haiku)
+shared T4 Kiro CLI (claude-haiku-4.5)
+shared T5 Claude Code (haiku)
+shared T6 Kiro CLI (claude-haiku-4.5)
+--- repeat 2 of 2: meko
+datapack ratchet/tiny-ledger-202612080836 = 04547e2f-5c8e-4ea1-bef2-0df690e568e5
+uploaded 01-coding-standards.md
+uploaded 02-architecture-decisions.md
+uploaded 03-api-conventions.md
+meko T1 Claude Code (haiku)
+meko T2 Kiro CLI (claude-haiku-4.5)
+meko T3 Claude Code (haiku)
+meko T4 Kiro CLI (claude-haiku-4.5)
+meko T5 Claude Code (haiku)
+meko T6 Kiro CLI (claude-haiku-4.5)
+ratchet: Kiro CLI (claude-haiku-4.5) failed on T6: 

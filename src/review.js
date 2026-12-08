@@ -5,21 +5,24 @@
 import { changeSince, describeChange, git } from './git.js';
 import { appliedRules, checkChange, rulesInText } from './rules.js';
 import { loadConfig } from './init.js';
+import { publishDecisionLog } from './learn.js';
+import { lessonText } from './lessons.js';
 
 /**
  * Every checkable rule the datapack holds, with where each came from. Nothing here is ranked:
  *   standards  the rule index artifact written by `ratchet init` (artifact_get)
  *   decisions  memories a person promoted (approved: they block)
  *   proposals  memories not yet approved (they only warn)
- * No memory replaces a rule. Agents choose their own ids, so a memory that reuses one with a
+ * No memory replaces or retires a rule. Agents choose their own ids, so a memory that reuses one with a
  * different check is checked beside the first, as `R2~<memory>`, and listed in `.reused`.
  */
-export async function loadRules(meko, conversationId, { rulesArtifact, promoted } = {}) {
+export async function loadRules(meko, conversationId, { rulesArtifact, promoted, retired = [] } = {}) {
   if (!rulesArtifact) throw new Error('no rule index in .ratchet.json: run `ratchet init` again');
   const index = JSON.parse((await meko.getArtifact(conversationId, rulesArtifact)).text);
   const approved = promoted ?? (await promotedMemories(meko));
   const all = (await meko.call('memory_get_all', { conversation_id: conversationId })).memories || [];
-  const byId = new Map(index.map((r) => [r.id, { ...r, status: 'approved' }]));
+  // A standard the team retired in .ratchet.json (a commit, never a memory) is left out.
+  const byId = new Map(index.filter((r) => !retired.includes(r.id)).map((r) => [r.id, { ...r, status: 'approved' }]));
   const reused = [];
   const add = (rule, status) => {
     const first = byId.get(rule.id);
@@ -62,10 +65,12 @@ export function configAt(cwd, base = 'HEAD') {
   }
 }
 
-export async function review(meko, { cwd, base = 'HEAD', title = 'change', conversationId, change, rulesArtifact, promoted } = {}) {
+export async function review(meko, { cwd, base = 'HEAD', title = 'change', conversationId, change, rulesArtifact, promoted, lessons = true } = {}) {
   change ??= changeSince(cwd, base);
+  const config = configAt(cwd, base);
+  const retired = config?.retired || [];
   const conv = conversationId || (await meko.conversation(`review: ${title}`, { kind: 'review', base }));
-  const rules = await loadRules(meko, conv, { rulesArtifact: rulesArtifact ?? configAt(cwd, base)?.rules_artifact, promoted });
+  const rules = await loadRules(meko, conv, { rulesArtifact: rulesArtifact ?? config?.rules_artifact, promoted, retired });
   const bad = [];
   const all = checkChange(rules, change, { onBadRule: (rule, e) => bad.push({ rule, why: e.message }) });
   const applied = appliedRules(rules, change).filter((r) => !bad.some((b) => b.rule.id === r.id));
@@ -75,7 +80,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
   const blocking = all.filter((v) => status.get(v.rule) !== 'proposed');
   const warnings = all.filter((v) => status.get(v.rule) === 'proposed');
   const verdict = blocking.length ? 'CHANGES REQUESTED' : 'APPROVED';
-  const report = renderReport({ title, verdict, change, rules, applied, blocking, warnings, skipped, reused });
+  const report = renderReport({ title, verdict, change, rules, applied, blocking, warnings, skipped, reused, retired });
 
   const art = await meko.putArtifact(conv, `review-${slug(title)}.md`, report);
   const used = [...new Set(all.map((v) => v.rule))].map((id) => cite(rules.find((r) => r.id === id)));
@@ -103,10 +108,23 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
       artifact: art.content_hash,
     },
   });
-  return { verdict, blocking, warnings, rules, report, conversationId: conv, artifact: art };
+  // A blocked review teaches the next agent: the broken rules go into the team decision log.
+  let learned = [];
+  let lessonError = null;
+  if (lessons && blocking.length) {
+    try {
+      const broken = new Map(blocking.map((v) => [v.rule, v.path]));
+      for (const [rule, path] of broken) await meko.addMemory(conv, lessonText(rule, path, conv), { kind: 'lesson', rule_id: rule });
+      await publishDecisionLog(meko, conv, { rules });
+      learned = [...broken.keys()];
+    } catch (e) {
+      lessonError = e.message; // the verdict stands either way
+    }
+  }
+  return { verdict, blocking, warnings, rules, report, conversationId: conv, artifact: art, learned, lessonError };
 }
 
-export function renderReport({ title, verdict, change, rules, applied = [], blocking, warnings, skipped = [], reused = [] }) {
+export function renderReport({ title, verdict, change, rules, applied = [], blocking, warnings, skipped = [], reused = [], retired = [] }) {
   const line = (v) => `- **${v.rule}** ${v.title ? '(' + v.title + ') ' : ''}\`${v.path}${v.line ? ':' + v.line : ''}\` ${v.message} — from ${v.source?.kind === 'knowledge' ? v.source.id : `${v.source?.kind || '?'} ${String(v.source?.id || '').slice(0, 8)}`}`;
   const count = (k) => rules.filter((r) => r.source?.kind === k).length;
   return [
@@ -125,6 +143,7 @@ export function renderReport({ title, verdict, change, rules, applied = [], bloc
     '',
     ...(skipped.length ? ['## Not checked', ...skipped.map((s) => `- ${s}`), ''] : []),
     ...(reused.length ? ['## Reused ids', ...reused.map((s) => `- ${s}`), ''] : []),
+    ...(retired.length ? ['## Retired standards', `Not checked, by .ratchet.json at the base commit: ${retired.join(', ')}`, ''] : []),
   ].join('\n');
 }
 

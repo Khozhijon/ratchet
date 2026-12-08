@@ -28,7 +28,7 @@ The benchmark script plays the tech lead. In the Ratchet set-ups it saves each d
 decision into that agent's file. So the benchmark measures whether the other agent *follows* a saved
 decision, not whether an agent saves one (the traced session above shows that part once).
 In the rules-file set-up nothing carries a decision to the other agent, so its figure is what happens
-when decisions do not travel at all. One rules file read by both tools was not measured.
+when decisions do not travel at all. One rules file read by both tools was measured later, on new tasks: see below.
 
 - **A rules file per tool:** the other agent broke the decision **${silo.crossAgentDecisionViolations} times of ${rep.chances}**.
 - **Ratchet 0.1** (agents search Meko with their own queries): **${v01.crossAgentDecisionViolations} of ${rep.chances}**. Not better. This was the

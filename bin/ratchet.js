@@ -9,6 +9,8 @@ import { codify, writeStubs, drift, loadConfig } from '../src/init.js';
 import { review, loadRules, promotedMemories } from '../src/review.js';
 import { proposeDecision, approveDecisions, pendingDecisions, publishDecisionLog } from '../src/learn.js';
 import { runCondition, renderResults } from '../src/bench.js';
+import { changeSince } from '../src/git.js';
+import { reach, rulesInText } from '../src/rules.js';
 import { claudeAgent, kiroAgent } from '../src/agents.js';
 
 const HELP = `ratchet: teach a standard once; every coding agent follows it.
@@ -22,8 +24,10 @@ const HELP = `ratchet: teach a standard once; every coding agent follows it.
       Check the working change against the datapack. Exit 1 if an approved rule is broken.
   ratchet learn --id D7 --title t --text t [--check '{"files":"src/**","forbid":"..."}'] [--agent a]
       Save a decision made in a session, as a proposal (reviews warn on it).
-  ratchet pending | ratchet approve <memory-id>...
-      List proposed decisions; a person approves them into the shared knowledge base.
+  ratchet pending | ratchet approve <D7 | memory-id>...
+      List proposed decisions and which files each check would look at; a person approves them.
+  ratchet retire <rule-id>...
+      Stop checking a standard a newer decision replaces. Written to .ratchet.json: commit it.
   ratchet decisions
       Print every approved decision, read directly from Meko (for scripts and hooks).
   ratchet trace <conversation-id>
@@ -68,6 +72,17 @@ async function waitForCoolMachine() {
   }
 }
 
+/** `ratchet approve D1`: the one pending memory that carries that id. Two of them need the memory id. */
+function idsFor(pending, args) {
+  return args.map((a) => {
+    if (!/^[A-Z]{1,3}\d+$/.test(a)) return a;
+    const hits = pending.filter((m) => m.text.startsWith(`${a}:`));
+    if (hits.length !== 1) throw new Error(hits.length ? `${hits.length} proposals use ${a}: approve one by its memory id (\`ratchet pending\`)` : `no pending decision ${a}`);
+    say(`${a} is memory ${hits[0].id}:\n  ${hits[0].text.replace(/\n/g, '\n  ')}`);
+    return hits[0].id;
+  });
+}
+
 async function main() {
   if (!cmd || o.help) return say(HELP);
   if (cmd === 'init') {
@@ -93,6 +108,8 @@ async function main() {
     const r = await review(client(), { cwd, base: o.base, title: o.title || 'working change' });
     say(r.report);
     say(`trace: ratchet trace ${r.conversationId}`);
+    if (r.learned.length) say(`Added to the team decision log as often broken: ${r.learned.join(', ')}`);
+    if (r.lessonError) say(`(the decision log could not be updated: ${r.lessonError})`);
     process.exitCode = r.blocking.length ? 1 : 0;
     return;
   }
@@ -109,19 +126,43 @@ async function main() {
     const conv = await meko.conversation('pending decisions', { kind: 'pending' });
     // The whole memory, check line included: it is what the person is about to make blocking.
     const taken = new Set((await loadRules(meko, conv, { rulesArtifact: loadConfig(cwd)?.rules_artifact })).reused.map((r) => r.source.id));
+    let tree = null;
+    try {
+      tree = changeSince(cwd, '4b825dc642cb6eb9a060e54bf8d69288fbee4904'); // git's empty tree: every file
+    } catch {
+      say('(not a git repository: cannot show which files each check looks at)');
+    }
     for (const m of await pendingDecisions(meko, conv)) {
       say(`${m.id}  ${m.agent}\n  ${m.text.replace(/\n/g, '\n  ')}`);
       if (taken.has(m.id)) say('  NOTE: this id is already used by another rule. Approving adds a second check; it replaces nothing.');
+      for (const rule of tree ? rulesInText(m.text) : []) {
+        const x = reach(rule, tree);
+        say(`  On this checkout the check looks at ${x.looks.length} of ${x.looks.length + x.skips.length} files it names.`);
+        if (x.skips.length) say(`  It does NOT look at: ${x.skips.join(', ')}`);
+        if (x.fails.length) say(`  It would fail today on: ${x.fails.join(', ')}`);
+      }
     }
     return;
   }
   if (cmd === 'approve') {
     const meko = client();
+    if (!rest.length) throw new Error('name what to approve: a decision id such as D1, or a memory id from `ratchet pending`');
     const conv = await meko.conversation('approve decisions', { kind: 'approve' });
-    const r = await approveDecisions(meko, conv, rest);
+    const ids = rest.some((x) => /^[A-Z]{1,3}\d+$/.test(x)) ? idsFor(await pendingDecisions(meko, conv), rest) : rest;
+    const r = await approveDecisions(meko, conv, ids);
     say(`Approved (promoted to shared knowledge): ${r.promoted.join(', ') || 'none'}${r.notFound.length ? '; not found: ' + r.notFound.join(', ') : ''}`);
-    const logDoc = await publishDecisionLog(meko, conv, { log: say });
+    const rules = await loadRules(meko, conv, { rulesArtifact: loadConfig(cwd)?.rules_artifact });
+    const logDoc = await publishDecisionLog(meko, conv, { rules, log: say });
     say(`Team decision log rebuilt: ${logDoc.count} decisions.`);
+    return;
+  }
+  if (cmd === 'retire') {
+    const cfg = loadConfig(cwd);
+    if (!cfg) throw new Error('no .ratchet.json here: run `ratchet init` first');
+    if (!rest.length) throw new Error('name at least one rule id, for example: ratchet retire R6');
+    cfg.retired = [...new Set([...(cfg.retired || []), ...rest])];
+    writeFileSync(join(cwd, '.ratchet.json'), JSON.stringify(cfg, null, 2) + '\n');
+    say(`Retired: ${cfg.retired.join(', ')}. Commit .ratchet.json: reviews read it from the base commit, so it counts after that.`);
     return;
   }
   if (cmd === 'decisions') {
@@ -153,6 +194,10 @@ async function main() {
     const agents = { claude: claudeAgent({ model: o['claude-model'] }), kiro: kiroAgent({ model: o['kiro-model'] }) };
     const results = [];
     const reps = Math.max(1, Number(o.repeat) || 1);
+    mkdirSync(o.out, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    // Written after every run, so a run lost to a quota or a sign-in does not take the others along.
+    const save = () => writeFileSync(join(o.out, `bench-${stamp}.json`), JSON.stringify({ at: new Date().toISOString(), scenario: o.scenario, repeats: reps, models: { claude: o['claude-model'], kiro: o['kiro-model'] }, results }, null, 2));
     // Repeats are interleaved (silo, meko, silo, meko...) so a slow or noisy hour hits both set-ups.
     for (let rep = 1; rep <= reps; rep++) for (const condition of o.conditions.split(',')) {
       if (reps > 1) say(`--- repeat ${rep} of ${reps}: ${condition}`);
@@ -165,10 +210,8 @@ async function main() {
         scenario: o.scenario,
         decisionLog: !o['no-decision-log'],
       })), ...(reps > 1 ? { rep } : {}) });
+      save();
     }
-    mkdirSync(o.out, { recursive: true });
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    writeFileSync(join(o.out, `bench-${stamp}.json`), JSON.stringify({ at: new Date().toISOString(), scenario: o.scenario, repeats: reps, models: { claude: o['claude-model'], kiro: o['kiro-model'] }, results }, null, 2));
     const md = renderResults(results);
     writeFileSync(join(o.out, `bench-${stamp}.md`), md);
     say(md);

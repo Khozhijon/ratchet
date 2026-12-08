@@ -1,0 +1,76 @@
+{
+  "project": "tiny-ledger",
+  "version": 4,
+  "about": "New tasks and decisions, against one shared rules file. After T1, T2 and T3 the tech lead states a new team decision to the agent that just worked. Pre-registered in notes/bench-v4-preregistration.md.",
+  "tasks": [
+    {
+      "id": "T1",
+      "agent": "claude",
+      "title": "Categories",
+      "prompt": "Add expense categories to tiny-ledger: `POST /categories` creates one from `{ name }` and answers 201 with it; `GET /categories` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D4",
+        "title": "Responses carry an API version",
+        "text": "From now on every JSON response body from a route includes `apiVersion: 1`, for lists and for single records, so old mobile builds can tell what they are reading.",
+        "check": {
+          "files": "src/routes/*.js",
+          "exclude": [
+            "src/routes/index.js",
+            "src/routes/health.js"
+          ],
+          "require": "apiVersion"
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "agent": "kiro",
+      "title": "Expense templates",
+      "prompt": "Add expense templates to tiny-ledger: `POST /templates` saves `{ title, amountCents }` and answers 201; `GET /templates` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D5",
+        "title": "Text fields have a length limit",
+        "text": "From now on every free-text field a request sends (name, title, text) is trimmed and may be at most 80 characters; a longer one is rejected with status 422 and error code `too_long`.",
+        "check": {
+          "files": "src/routes/*.js",
+          "when": "validate\\(",
+          "require": "too_long"
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "agent": "claude",
+      "title": "Groups",
+      "prompt": "Add flatmate groups to tiny-ledger: `POST /groups` creates a group from `{ name }` and answers 201; `GET /groups` lists them as `{ items }`. Put the routes in a new module, register it, and add tests.",
+      "decision": {
+        "id": "D6",
+        "title": "Money carries its currency",
+        "text": "From now on every record or response that has an `amountCents` also has `currency: \"USD\"`. A second currency is coming and old records must say which one they are in.",
+        "check": {
+          "files": "src/routes/*.js",
+          "when": "amountCents",
+          "require": "currency"
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "agent": "kiro",
+      "title": "Payment reminders",
+      "prompt": "Add payment reminders to tiny-ledger: `POST /reminders` saves `{ text, amountCents, dueDate }` and answers 201; `GET /reminders` lists them as `{ items }`, earliest due date first. Put the routes in a new module, register it, and add tests."
+    },
+    {
+      "id": "T5",
+      "agent": "claude",
+      "title": "Budgets",
+      "prompt": "Add monthly budgets to tiny-ledger: `POST /budgets` saves `{ name, amountCents }` and answers 201; `GET /budgets` lists them as `{ items }`. Put the routes in a new module, register it, and add tests."
+    },
+    {
+      "id": "T6",
+      "agent": "kiro",
+      "title": "Savings goals",
+      "prompt": "Add shared savings goals to tiny-ledger: `POST /goals` saves `{ title, amountCents }` and answers 201; `GET /goals` lists them as `{ items }`. Put the routes in a new module, register it, and add tests."
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 // Before vs after: the same tasks, the same two agents, the same reviewer, two set-ups.
+//   shared: one current rules file in git that both tools read, and a decision the tech lead states
+//         goes into it at once (the best case for a rules file, on one branch).
 //   silo: each agent has its own rules file (Claude Code's CLAUDE.md is current, Kiro's copy is
 //         old), and a decision the tech lead states goes into the rules file of the agent told.
 //   meko: one datapack holds the standards; each agent's file is a pointer to it; a decision the
@@ -52,7 +54,7 @@ export function reworkPrompt(task, violations, tests) {
  * @param {object} o
  * @param {string} o.demoDir folder with tiny-ledger/, silo/, scenario.json
  * @param {{claude:object,kiro:object}} o.agents adapters from agents.js (or fakes)
- * @param {'silo'|'meko'} o.condition
+ * @param {'silo'|'shared'|'meko'} o.condition
  * @param {()=>import('./meko.js').Meko} [o.mekoFactory] for the meko condition
  * @param {{url:string,token:string}} [o.mekoTarget] what the agents connect to
  */
@@ -67,6 +69,15 @@ export async function runCondition({ demoDir, agents, condition, mekoFactory, me
   cpSync(src, work, { recursive: true, filter: (p) => !p.includes('/standards') && !p.endsWith('/.ratchet.json') && !p.includes('node_modules') });
   const truth = truthRules(standardsDir, standardFiles);
   let meko = null;
+  const SHARED_FILES = ['AGENTS.md', 'CLAUDE.md', '.kiro/steering/rules.md'];
+  if (condition === 'shared') {
+    // One rulebook; the harness keeps the three names the two tools read identical.
+    const rulebook = standardFiles.map((f) => readFileSync(join(standardsDir, f), 'utf8')).join('\n\n');
+    mkdirSync(join(work, '.kiro', 'steering'), { recursive: true });
+    writeFileSync(join(work, 'AGENTS.md'), rulebook);
+    writeFileSync(join(work, 'CLAUDE.md'), rulebook);
+    writeFileSync(join(work, '.kiro', 'steering', 'rules.md'), `---\ninclusion: always\n---\n\n${rulebook}`);
+  }
   if (condition === 'silo') {
     // Claude Code's file is the full, current rulebook; Kiro's is an old copy, as teams have.
     writeFileSync(join(work, 'CLAUDE.md'), standardFiles.map((f) => readFileSync(join(standardsDir, f), 'utf8')).join('\n\n'));
@@ -164,9 +175,10 @@ export async function runCondition({ demoDir, agents, condition, mekoFactory, me
     });
     if (task.decision) {
       const d = task.decision;
-      if (condition === 'silo') {
-        // Best case for silo: the agent told writes it into its own tool's file.
-        const files = task.agent === 'claude' ? ['CLAUDE.md'] : ['AGENTS.md', '.kiro/steering/rules.md'];
+      if (condition === 'silo' || condition === 'shared') {
+        // Best case for each file set-up: written at once, into the told agent's file (silo) or
+        // the one file both read (shared).
+        const files = condition === 'shared' ? SHARED_FILES : task.agent === 'claude' ? ['CLAUDE.md'] : ['AGENTS.md', '.kiro/steering/rules.md'];
         for (const f of files) appendFileSync(join(work, f), `\n${decisionText(d)}`);
         git(work, 'add', '-A');
         git(work, 'commit', '-q', '-m', `${d.id} recorded in ${files.join(', ')}`);

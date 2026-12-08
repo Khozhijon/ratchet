@@ -28,11 +28,20 @@ export function mekoTarget(env = process.env) {
   return { url, token };
 }
 
+/** fetch, with an error a person can act on instead of "fetch failed". */
+async function send(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (e) {
+    throw new MekoError('UNREACHABLE', `cannot reach Meko at ${new URL(url).origin}. Is it running? Start it with \`meko start\`, or set MEKO_URL. ${e.cause?.code || e.message}`);
+  }
+}
+
 /** The HTTP transport: one JSON-RPC message in, one parsed reply out. */
 export function httpTransport({ url, token }) {
   const endpoint = url.endsWith('/mcp') ? url : url + '/mcp';
   return async (message) => {
-    const res = await fetch(endpoint, {
+    const res = await send(endpoint, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -203,7 +212,7 @@ export class Meko {
     for (const [k, v] of Object.entries(r.fields || {})) form.append(k, v);
     form.append('file', new Blob([bytes], { type: mimeOf(filename) }), filename);
     const target = new URL(r.url, mekoTarget(env).url + '/');
-    const res = await fetch(target, { method: 'POST', body: form });
+    const res = await send(target, { method: 'POST', body: form });
     if (!res.ok) throw new MekoError(`UPLOAD_HTTP_${res.status}`, (await res.text()).slice(0, 300), 'knowledgebase_upload_document');
     return r;
   }
@@ -217,7 +226,7 @@ export class Meko {
   async rest(path, { method = 'GET' } = {}, env = process.env) {
     if (this.restOverride) return this.restOverride(path, { method });
     const { url, token } = mekoTarget(env);
-    const res = await fetch(`${url}/api/v1${path}`, { method, headers: token ? { authorization: `Bearer ${token}` } : {} });
+    const res = await send(`${url}/api/v1${path}`, { method, headers: token ? { authorization: `Bearer ${token}` } : {} });
     if (!res.ok) throw new MekoError(`HTTP_${res.status}`, (await res.text()).slice(0, 300), path);
     const text = await res.text();
     return text ? JSON.parse(text) : {};

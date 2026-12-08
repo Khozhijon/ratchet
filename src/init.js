@@ -80,7 +80,8 @@ export async function codify(meko, { cwd, project, standardsDir = 'standards', l
     plan: ['Create or find the datapack.', 'Upload each standards file to its knowledge base.', 'Wait until each is indexed.'],
     metadata: { kind: 'codify', files: files, rules: rules.map((r) => r.id) },
   });
-  const config = { project, datapack_id: datapackId, datapack_name: name, rules_artifact: index.content_hash };
+  const retired = loadConfig(cwd)?.retired;
+  const config = { project, datapack_id: datapackId, datapack_name: name, rules_artifact: index.content_hash, ...(retired && { retired }) };
   writeFileSync(join(cwd, CONFIG_FILE), JSON.stringify(config, null, 2) + '\n');
   return { ...config, files, rules };
 }
@@ -107,9 +108,9 @@ copied into this file, so they never drift.
 Before you write or change code:
 1. Call the meko MCP tool \`context_search\` with that datapack_id, the query \`team decision log\`
    and limit 20. It returns \`team-decision-log.md\`: every decision the team made after the
-   standards were written. They are short; follow all of them, in every task, even when the task
+   standards were written, and the rules earlier reviews found broken. They are short; follow all of them, in every task, even when the task
    does not mention them. If a decision contradicts a standard, tell the person: the review keeps
-   checking the standard until someone edits it.
+   checking the standard until a person retires it with \`ratchet retire\`.
 2. Call \`context_search\` again with a query that names the task and the files you will touch, for
    the standards that apply. Do it again when you move to a different area.
 3. Follow every rule it returns. Lines starting \`ratchet-check:\` are how the review agent checks
