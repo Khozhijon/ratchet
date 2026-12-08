@@ -72,7 +72,7 @@ def main():
         ("06b", [("png", st("slide-08.png"), 1)]),
         ("07", [("png", st("meko-review-crop.png"), 1), ("png", st("meko-kiro-crop.png"), 1)]),
         ("08", [("png", st("slide-10.png"), 1), ("png", st("slide-11.png"), 3), ("png", st("slide-12.png"), 3)]),
-        ("09", [("png", st("site-1.png"), 2), ("png", st("slide-15.png"), 2)]),
+        ("09", [("png", st("slide-15.png"), 2), ("png", st("site-1.png"), 1), ("png", st("slide-16.png"), 2)]),
     ]
     scenes = [scene(k, parts) for k, parts in plan]
     lst = os.path.join(B, "l-all.txt")

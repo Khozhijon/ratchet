@@ -111,11 +111,11 @@ ${tile('Tasks clean on the first try (of 18)', 'tasksCleanFirstTime', 'higher')}
 ${tile('Claude Code input tokens (M)', 'inputTokens', 'lower', (v) => (v / 1e6).toFixed(2))}
 ${tile('Kiro credits', 'credits')}
 </div>
-<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. The code has changed since these runs; they were not repeated. Every run is in the repo.</p>
+<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. The code has changed since these runs; they were not repeated. The runs are in the repo.</p>
 
 <h3>And against one rules file shared in git?</h3>
 <p>A later run on six new tasks, planned before it ran. On a single branch the shared file did at least as well: the other agent's decision was broken <b>0 of 14</b> times with the file and <b>1 of 12</b> with Ratchet, which also used about 2.5 times the Claude Code input tokens. (Ratchet's second run stopped at its last task when Kiro's free monthly limit ran out.)</p>
-<p>So if you have one repository, one branch and someone who writes every decision into the file, use the file. Ratchet is for the rest: an agent on an older branch, a second repository, a decision said in a chat, and a review that says which rule came from where. Those were shown, not measured.</p>
+<p>So if you have one repository, one branch and someone who writes every decision into the file, use the file. Ratchet is for the rest: an agent on an older branch, a second repository, a decision that should wait for a person's approval, and a review that says which rule came from where. Those were shown, not measured.</p>
 
 <h2>How it works</h2>
 <div class="flow">

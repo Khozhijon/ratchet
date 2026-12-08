@@ -42,7 +42,7 @@ s1)
   sleep 2 ;;
 s3)
   cd "$DEMO/app"
-  say "Codify: upload the team's standards and ADRs into one Meko datapack."
+  say "Setup, in a fresh project: the team's standards and ADRs go into one Meko datapack."
   t "ls standards"
   PROJECT="tiny-ledger-$(date +%H%M)"
   t "ratchet init --project $PROJECT --agents claude,kiro"

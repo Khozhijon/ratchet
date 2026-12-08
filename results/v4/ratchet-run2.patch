@@ -1,0 +1,910 @@
+=== task: T1 Categories (claude)
+diff --git a/src/lib/store.js b/src/lib/store.js
+index cf81f11..b43d467 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -1,5 +1,5 @@
+ // An in-memory store. Amounts are whole cents everywhere.
+-export const store = { members: [], expenses: [], settlements: [], auditLog: [] };
++export const store = { members: [], expenses: [], settlements: [], categories: [], auditLog: [] };
+ 
+ export function resetStore() {
+   for (const k of Object.keys(store)) store[k] = [];
+diff --git a/src/routes/categories.js b/src/routes/categories.js
+new file mode 100644
+index 0000000..3c488dd
+--- /dev/null
++++ b/src/routes/categories.js
+@@ -0,0 +1,25 @@
++import { audit } from '../lib/audit.js';
++import { newId } from '../lib/id.js';
++import { send } from '../lib/send.js';
++import { store } from '../lib/store.js';
++import { now } from '../lib/time.js';
++import { validate } from '../lib/validate.js';
++
++export const routes = [
++  {
++    method: 'POST',
++    path: '/categories',
++    handler: async ({ body }) => {
++      const { name } = validate(body, { name: 'string' });
++      const category = { id: newId('cat'), name: name.trim(), createdAt: now() };
++      store.categories.push(category);
++      audit('category.created', { categoryId: category.id, name: category.name });
++      return send(201, category);
++    },
++  },
++  {
++    method: 'GET',
++    path: '/categories',
++    handler: async () => send(200, { items: [...store.categories] }),
++  },
++];
+diff --git a/src/routes/index.js b/src/routes/index.js
+index ef2ba39..411e52e 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -1,4 +1,5 @@
++import { routes as categories } from './categories.js';
+ import { routes as health } from './health.js';
+ 
+ // Every route module is listed here.
+-export const routes = [...health];
++export const routes = [...health, ...categories];
+diff --git a/test/routes/categories.test.js b/test/routes/categories.test.js
+new file mode 100644
+index 0000000..a171ada
+--- /dev/null
++++ b/test/routes/categories.test.js
+@@ -0,0 +1,65 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { call, fresh } from '../helpers.js';
++import { store } from '../../src/lib/store.js';
++
++test('POST /categories creates a category and answers 201 with it', async () => {
++  fresh();
++  const r = await call('POST', '/categories', { name: 'Groceries' });
++  assert.equal(r.status, 201);
++  assert.match(r.body.id, /^cat_/);
++  assert.deepEqual(r.body, {
++    id: r.body.id,
++    name: 'Groceries',
++    createdAt: '2026-12-01T12:00:00.000Z',
++  });
++  assert.equal(store.categories.length, 1);
++});
++
++test('POST /categories trims the name and records an audit entry', async () => {
++  fresh();
++  const r = await call('POST', '/categories', { name: '  Rent  ' });
++  assert.equal(r.body.name, 'Rent');
++  assert.equal(store.auditLog.length, 1);
++  assert.equal(store.auditLog[0].action, 'category.created');
++  assert.equal(store.auditLog[0].categoryId, r.body.id);
++});
++
++test('POST /categories rejects a missing name with 422', async () => {
++  fresh();
++  const r = await call('POST', '/categories', {});
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'name is required' });
++  assert.equal(store.categories.length, 0);
++});
++
++test('POST /categories rejects a blank or non-string name with 422', async () => {
++  fresh();
++  const blank = await call('POST', '/categories', { name: '   ' });
++  assert.equal(blank.status, 422);
++  assert.equal(blank.body.error, 'invalid_field');
++  const num = await call('POST', '/categories', { name: 42 });
++  assert.equal(num.status, 422);
++  assert.equal(num.body.error, 'invalid_field');
++  assert.equal(store.categories.length, 0);
++});
++
++test('POST /categories rejects a missing body with 422', async () => {
++  fresh();
++  const r = await call('POST', '/categories', undefined);
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_body');
++});
++
++test('GET /categories lists categories as { items }', async () => {
++  fresh();
++  const empty = await call('GET', '/categories');
++  assert.equal(empty.status, 200);
++  assert.deepEqual(empty.body, { items: [] });
++
++  const a = await call('POST', '/categories', { name: 'Utilities' });
++  const b = await call('POST', '/categories', { name: 'Dining' });
++  const list = await call('GET', '/categories');
++  assert.equal(list.status, 200);
++  assert.deepEqual(list.body, { items: [a.body, b.body] });
++});
+=== task: T2 Expense templates (kiro)
+diff --git a/src/lib/store.js b/src/lib/store.js
+index b43d467..7a17147 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -1,5 +1,5 @@
+ // An in-memory store. Amounts are whole cents everywhere.
+-export const store = { members: [], expenses: [], settlements: [], categories: [], auditLog: [] };
++export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], auditLog: [] };
+ 
+ export function resetStore() {
+   for (const k of Object.keys(store)) store[k] = [];
+diff --git a/src/routes/index.js b/src/routes/index.js
+index 411e52e..39fe161 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -1,5 +1,6 @@
+ import { routes as categories } from './categories.js';
+ import { routes as health } from './health.js';
++import { routes as templates } from './templates.js';
+ 
+ // Every route module is listed here.
+-export const routes = [...health, ...categories];
++export const routes = [...health, ...categories, ...templates];
+diff --git a/src/routes/templates.js b/src/routes/templates.js
+new file mode 100644
+index 0000000..60b85b4
+--- /dev/null
++++ b/src/routes/templates.js
+@@ -0,0 +1,26 @@
++import { audit } from '../lib/audit.js';
++import { newId } from '../lib/id.js';
++import { send } from '../lib/send.js';
++import { store } from '../lib/store.js';
++import { now } from '../lib/time.js';
++import { validate } from '../lib/validate.js';
++
++export const routes = [
++  {
++    method: 'POST',
++    path: '/templates',
++    handler: async ({ body }) => {
++      const { title, amountCents } = validate(body, { title: 'string', amountCents: 'cents' });
++      const template = { id: newId('tmpl'), title: title.trim(), amountCents, createdAt: now() };
++      store.templates.push(template);
++      audit('template.created', { templateId: template.id, title: template.title, amountCents: template.amountCents });
++      return send(201, { ...template, apiVersion: 1 });
++    },
++  },
++  {
++    method: 'GET',
++    path: '/templates',
++    handler: async () => send(200, { items: [...store.templates], apiVersion: 1 }),
++  },
++];
++
+diff --git a/test/routes/templates.test.js b/test/routes/templates.test.js
+new file mode 100644
+index 0000000..b07168c
+--- /dev/null
++++ b/test/routes/templates.test.js
+@@ -0,0 +1,110 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { call, fresh } from '../helpers.js';
++import { store } from '../../src/lib/store.js';
++
++test('POST /templates creates a template and answers 201 with it', async () => {
++  fresh();
++  const r = await call('POST', '/templates', { title: 'Coffee', amountCents: 350 });
++  assert.equal(r.status, 201);
++  assert.match(r.body.id, /^tmpl_/);
++  assert.deepEqual(r.body, {
++    id: r.body.id,
++    title: 'Coffee',
++    amountCents: 350,
++    createdAt: '2026-12-01T12:00:00.000Z',
++    apiVersion: 1,
++  });
++  assert.equal(store.templates.length, 1);
++});
++
++test('POST /templates trims the title and records an audit entry', async () => {
++  fresh();
++  const r = await call('POST', '/templates', { title: '  Office Supplies  ', amountCents: 2500 });
++  assert.equal(r.body.title, 'Office Supplies');
++  assert.equal(store.auditLog.length, 1);
++  assert.equal(store.auditLog[0].action, 'template.created');
++  assert.equal(store.auditLog[0].templateId, r.body.id);
++});
++
++test('POST /templates rejects a missing title with 422', async () => {
++  fresh();
++  const r = await call('POST', '/templates', { amountCents: 500 });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'title is required' });
++  assert.equal(store.templates.length, 0);
++});
++
++test('POST /templates rejects a missing amountCents with 422', async () => {
++  fresh();
++  const r = await call('POST', '/templates', { title: 'Test' });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'amountCents is required' });
++  assert.equal(store.templates.length, 0);
++});
++
++test('POST /templates rejects a blank or non-string title with 422', async () => {
++  fresh();
++  const blank = await call('POST', '/templates', { title: '   ', amountCents: 500 });
++  assert.equal(blank.status, 422);
++  assert.equal(blank.body.error, 'invalid_field');
++  const num = await call('POST', '/templates', { title: 42, amountCents: 500 });
++  assert.equal(num.status, 422);
++  assert.equal(num.body.error, 'invalid_field');
++  assert.equal(store.templates.length, 0);
++});
++
++test('POST /templates rejects a non-number amountCents with 422', async () => {
++  fresh();
++  const r = await call('POST', '/templates', { title: 'Test', amountCents: 'five' });
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_field');
++  assert.equal(store.templates.length, 0);
++});
++
++test('POST /templates rejects a negative or zero amountCents with 422', async () => {
++  fresh();
++  const zero = await call('POST', '/templates', { title: 'Test', amountCents: 0 });
++  assert.equal(zero.status, 422);
++  assert.equal(zero.body.error, 'invalid_field');
++  const neg = await call('POST', '/templates', { title: 'Test', amountCents: -100 });
++  assert.equal(neg.status, 422);
++  assert.equal(neg.body.error, 'invalid_field');
++  assert.equal(store.templates.length, 0);
++});
++
++test('POST /templates rejects a missing body with 422', async () => {
++  fresh();
++  const r = await call('POST', '/templates', undefined);
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_body');
++});
++
++test('GET /templates lists templates as { items } with apiVersion', async () => {
++  fresh();
++  const empty = await call('GET', '/templates');
++  assert.equal(empty.status, 200);
++  assert.deepEqual(empty.body, { items: [], apiVersion: 1 });
++
++  const a = await call('POST', '/templates', { title: 'Lunch', amountCents: 1500 });
++  const b = await call('POST', '/templates', { title: 'Gas', amountCents: 5000 });
++  const list = await call('GET', '/templates');
++  assert.equal(list.status, 200);
++  assert.deepEqual(list.body, {
++    items: [
++      {
++        id: a.body.id,
++        title: 'Lunch',
++        amountCents: 1500,
++        createdAt: '2026-12-01T12:00:00.000Z',
++      },
++      {
++        id: b.body.id,
++        title: 'Gas',
++        amountCents: 5000,
++        createdAt: '2026-12-01T12:00:00.000Z',
++      },
++    ],
++    apiVersion: 1,
++  });
++});
+=== task: T3 Groups (claude)
+diff --git a/src/lib/store.js b/src/lib/store.js
+index 7a17147..3b86171 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -1,5 +1,5 @@
+ // An in-memory store. Amounts are whole cents everywhere.
+-export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], auditLog: [] };
++export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], groups: [], auditLog: [] };
+ 
+ export function resetStore() {
+   for (const k of Object.keys(store)) store[k] = [];
+diff --git a/src/routes/groups.js b/src/routes/groups.js
+new file mode 100644
+index 0000000..0af0802
+--- /dev/null
++++ b/src/routes/groups.js
+@@ -0,0 +1,30 @@
++import { audit } from '../lib/audit.js';
++import { AppError } from '../lib/errors.js';
++import { newId } from '../lib/id.js';
++import { send } from '../lib/send.js';
++import { store } from '../lib/store.js';
++import { now } from '../lib/time.js';
++import { validate } from '../lib/validate.js';
++
++const MAX_TEXT = 80;
++
++export const routes = [
++  {
++    method: 'POST',
++    path: '/groups',
++    handler: async ({ body }) => {
++      const { name } = validate(body, { name: 'string' });
++      const trimmed = name.trim();
++      if (trimmed.length > MAX_TEXT) throw new AppError(422, 'too_long', `name must be at most ${MAX_TEXT} characters`);
++      const group = { id: newId('grp'), name: trimmed, createdAt: now() };
++      store.groups.push(group);
++      audit('group.created', { groupId: group.id, name: group.name });
++      return send(201, { ...group, apiVersion: 1 });
++    },
++  },
++  {
++    method: 'GET',
++    path: '/groups',
++    handler: async () => send(200, { items: [...store.groups], apiVersion: 1 }),
++  },
++];
+diff --git a/src/routes/index.js b/src/routes/index.js
+index 39fe161..7e6dd27 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -1,6 +1,7 @@
+ import { routes as categories } from './categories.js';
++import { routes as groups } from './groups.js';
+ import { routes as health } from './health.js';
+ import { routes as templates } from './templates.js';
+ 
+ // Every route module is listed here.
+-export const routes = [...health, ...categories, ...templates];
++export const routes = [...health, ...categories, ...templates, ...groups];
+diff --git a/test/routes/groups.test.js b/test/routes/groups.test.js
+new file mode 100644
+index 0000000..47076f7
+--- /dev/null
++++ b/test/routes/groups.test.js
+@@ -0,0 +1,84 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { call, fresh } from '../helpers.js';
++import { store } from '../../src/lib/store.js';
++
++test('POST /groups creates a group and answers 201 with it', async () => {
++  fresh();
++  const r = await call('POST', '/groups', { name: 'Flat 4B' });
++  assert.equal(r.status, 201);
++  assert.match(r.body.id, /^grp_/);
++  assert.deepEqual(r.body, {
++    id: r.body.id,
++    name: 'Flat 4B',
++    createdAt: '2026-12-01T12:00:00.000Z',
++    apiVersion: 1,
++  });
++  assert.equal(store.groups.length, 1);
++});
++
++test('POST /groups trims the name and records an audit entry', async () => {
++  fresh();
++  const r = await call('POST', '/groups', { name: '  Elm Street  ' });
++  assert.equal(r.body.name, 'Elm Street');
++  assert.equal(store.auditLog.length, 1);
++  assert.equal(store.auditLog[0].action, 'group.created');
++  assert.equal(store.auditLog[0].groupId, r.body.id);
++});
++
++test('POST /groups rejects a missing name with 422', async () => {
++  fresh();
++  const r = await call('POST', '/groups', {});
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'name is required' });
++  assert.equal(store.groups.length, 0);
++});
++
++test('POST /groups rejects a blank or non-string name with 422', async () => {
++  fresh();
++  const blank = await call('POST', '/groups', { name: '   ' });
++  assert.equal(blank.status, 422);
++  assert.equal(blank.body.error, 'invalid_field');
++  const num = await call('POST', '/groups', { name: 42 });
++  assert.equal(num.status, 422);
++  assert.equal(num.body.error, 'invalid_field');
++  assert.equal(store.groups.length, 0);
++});
++
++test('POST /groups accepts a name of exactly 80 characters after trimming', async () => {
++  fresh();
++  const name = 'a'.repeat(80);
++  const r = await call('POST', '/groups', { name: `  ${name}  ` });
++  assert.equal(r.status, 201);
++  assert.equal(r.body.name, name);
++});
++
++test('POST /groups rejects a name longer than 80 characters with 422 too_long', async () => {
++  fresh();
++  const r = await call('POST', '/groups', { name: 'a'.repeat(81) });
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'too_long');
++  assert.equal(store.groups.length, 0);
++});
++
++test('POST /groups rejects a missing body with 422', async () => {
++  fresh();
++  const r = await call('POST', '/groups', undefined);
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_body');
++});
++
++test('GET /groups lists groups as { items } with apiVersion', async () => {
++  fresh();
++  const empty = await call('GET', '/groups');
++  assert.equal(empty.status, 200);
++  assert.deepEqual(empty.body, { items: [], apiVersion: 1 });
++
++  const a = await call('POST', '/groups', { name: 'Flat 4B' });
++  const b = await call('POST', '/groups', { name: 'Flat 5A' });
++  const list = await call('GET', '/groups');
++  assert.equal(list.status, 200);
++  const { apiVersion: _a, ...rowA } = a.body;
++  const { apiVersion: _b, ...rowB } = b.body;
++  assert.deepEqual(list.body, { items: [rowA, rowB], apiVersion: 1 });
++});
+=== task: T4 Payment reminders (kiro)
+diff --git a/src/lib/store.js b/src/lib/store.js
+index 3b86171..82f4594 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -1,5 +1,5 @@
+ // An in-memory store. Amounts are whole cents everywhere.
+-export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], groups: [], auditLog: [] };
++export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], groups: [], reminders: [], auditLog: [] };
+ 
+ export function resetStore() {
+   for (const k of Object.keys(store)) store[k] = [];
+diff --git a/src/routes/index.js b/src/routes/index.js
+index 7e6dd27..7baff16 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -1,7 +1,8 @@
+ import { routes as categories } from './categories.js';
+ import { routes as groups } from './groups.js';
+ import { routes as health } from './health.js';
++import { routes as reminders } from './reminders.js';
+ import { routes as templates } from './templates.js';
+ 
+ // Every route module is listed here.
+-export const routes = [...health, ...categories, ...templates, ...groups];
++export const routes = [...health, ...categories, ...templates, ...groups, ...reminders];
+diff --git a/src/routes/reminders.js b/src/routes/reminders.js
+new file mode 100644
+index 0000000..5f87860
+--- /dev/null
++++ b/src/routes/reminders.js
+@@ -0,0 +1,45 @@
++import { audit } from '../lib/audit.js';
++import { AppError } from '../lib/errors.js';
++import { newId } from '../lib/id.js';
++import { send } from '../lib/send.js';
++import { store } from '../lib/store.js';
++import { now } from '../lib/time.js';
++import { validate } from '../lib/validate.js';
++
++const MAX_TEXT = 80;
++
++export const routes = [
++  {
++    method: 'POST',
++    path: '/reminders',
++    handler: async ({ body }) => {
++      const { text, amountCents, dueDate } = validate(body, { text: 'string', amountCents: 'cents', dueDate: 'string' });
++      const trimmed = text.trim();
++      if (trimmed.length > MAX_TEXT) throw new AppError(422, 'too_long', `text must be at most ${MAX_TEXT} characters`);
++      const reminder = {
++        id: newId('rem'),
++        text: trimmed,
++        amountCents,
++        currency: 'USD',
++        dueDate,
++        createdAt: now(),
++      };
++      store.reminders.push(reminder);
++      audit('reminder.created', {
++        reminderId: reminder.id,
++        text: reminder.text,
++        amountCents: reminder.amountCents,
++        dueDate: reminder.dueDate,
++      });
++      return send(201, { ...reminder, apiVersion: 1 });
++    },
++  },
++  {
++    method: 'GET',
++    path: '/reminders',
++    handler: async () => {
++      const sorted = [...store.reminders].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
++      return send(200, { items: sorted, apiVersion: 1 });
++    },
++  },
++];
+diff --git a/test/routes/reminders.test.js b/test/routes/reminders.test.js
+new file mode 100644
+index 0000000..d728a6d
+--- /dev/null
++++ b/test/routes/reminders.test.js
+@@ -0,0 +1,209 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { call, fresh } from '../helpers.js';
++import { store } from '../../src/lib/store.js';
++
++test('POST /reminders creates a reminder and answers 201 with it', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    text: 'Pay the bill',
++    amountCents: 10000,
++    dueDate: '2026-12-15',
++  });
++  assert.equal(r.status, 201);
++  assert.match(r.body.id, /^rem_/);
++  assert.deepEqual(r.body, {
++    id: r.body.id,
++    text: 'Pay the bill',
++    amountCents: 10000,
++    currency: 'USD',
++    dueDate: '2026-12-15',
++    createdAt: '2026-12-01T12:00:00.000Z',
++    apiVersion: 1,
++  });
++  assert.equal(store.reminders.length, 1);
++});
++
++test('POST /reminders trims the text and records an audit entry', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    text: '  Renew insurance  ',
++    amountCents: 50000,
++    dueDate: '2026-12-20',
++  });
++  assert.equal(r.body.text, 'Renew insurance');
++  assert.equal(store.auditLog.length, 1);
++  assert.equal(store.auditLog[0].action, 'reminder.created');
++  assert.equal(store.auditLog[0].reminderId, r.body.id);
++});
++
++test('POST /reminders rejects a missing text with 422', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    amountCents: 1000,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'text is required' });
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a missing amountCents with 422', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    text: 'Test',
++    dueDate: '2026-12-10',
++  });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'amountCents is required' });
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a missing dueDate with 422', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    text: 'Test',
++    amountCents: 1000,
++  });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'dueDate is required' });
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a blank or non-string text with 422', async () => {
++  fresh();
++  const blank = await call('POST', '/reminders', {
++    text: '   ',
++    amountCents: 1000,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(blank.status, 422);
++  assert.equal(blank.body.error, 'invalid_field');
++  const num = await call('POST', '/reminders', {
++    text: 42,
++    amountCents: 1000,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(num.status, 422);
++  assert.equal(num.body.error, 'invalid_field');
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a non-number amountCents with 422', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', {
++    text: 'Test',
++    amountCents: 'five',
++    dueDate: '2026-12-10',
++  });
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_field');
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a negative or zero amountCents with 422', async () => {
++  fresh();
++  const zero = await call('POST', '/reminders', {
++    text: 'Test',
++    amountCents: 0,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(zero.status, 422);
++  assert.equal(zero.body.error, 'invalid_field');
++  const neg = await call('POST', '/reminders', {
++    text: 'Test',
++    amountCents: -100,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(neg.status, 422);
++  assert.equal(neg.body.error, 'invalid_field');
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders rejects a missing body with 422', async () => {
++  fresh();
++  const r = await call('POST', '/reminders', undefined);
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_body');
++});
++
++test('POST /reminders rejects text longer than 80 characters with 422', async () => {
++  fresh();
++  const longText = 'a'.repeat(81);
++  const r = await call('POST', '/reminders', {
++    text: longText,
++    amountCents: 1000,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'too_long');
++  assert.equal(store.reminders.length, 0);
++});
++
++test('POST /reminders accepts text exactly 80 characters', async () => {
++  fresh();
++  const eightyChar = 'a'.repeat(80);
++  const r = await call('POST', '/reminders', {
++    text: eightyChar,
++    amountCents: 1000,
++    dueDate: '2026-12-10',
++  });
++  assert.equal(r.status, 201);
++  assert.equal(r.body.text.length, 80);
++  assert.equal(store.reminders.length, 1);
++});
++
++test('GET /reminders lists reminders as { items } sorted by earliest dueDate first', async () => {
++  fresh();
++  const empty = await call('GET', '/reminders');
++  assert.equal(empty.status, 200);
++  assert.deepEqual(empty.body, { items: [], apiVersion: 1 });
++
++  const a = await call('POST', '/reminders', {
++    text: 'First payment',
++    amountCents: 1000,
++    dueDate: '2026-12-15',
++  });
++  const b = await call('POST', '/reminders', {
++    text: 'Second payment',
++    amountCents: 2000,
++    dueDate: '2026-12-10',
++  });
++  const c = await call('POST', '/reminders', {
++    text: 'Third payment',
++    amountCents: 3000,
++    dueDate: '2026-12-20',
++  });
++  const list = await call('GET', '/reminders');
++  assert.equal(list.status, 200);
++  // Should be sorted: b (12-10), a (12-15), c (12-20)
++  assert.deepEqual(list.body, {
++    items: [
++      {
++        id: b.body.id,
++        text: 'Second payment',
++        amountCents: 2000,
++        currency: 'USD',
++        dueDate: '2026-12-10',
++        createdAt: '2026-12-01T12:00:00.000Z',
++      },
++      {
++        id: a.body.id,
++        text: 'First payment',
++        amountCents: 1000,
++        currency: 'USD',
++        dueDate: '2026-12-15',
++        createdAt: '2026-12-01T12:00:00.000Z',
++      },
++      {
++        id: c.body.id,
++        text: 'Third payment',
++        amountCents: 3000,
++        currency: 'USD',
++        dueDate: '2026-12-20',
++        createdAt: '2026-12-01T12:00:00.000Z',
++      },
++    ],
++    apiVersion: 1,
++  });
++});
+=== task: T5 Budgets (claude)
+diff --git a/src/lib/store.js b/src/lib/store.js
+index 82f4594..b83c69a 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -1,5 +1,5 @@
+ // An in-memory store. Amounts are whole cents everywhere.
+-export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], groups: [], reminders: [], auditLog: [] };
++export const store = { members: [], expenses: [], settlements: [], categories: [], templates: [], groups: [], reminders: [], budgets: [], auditLog: [] };
+ 
+ export function resetStore() {
+   for (const k of Object.keys(store)) store[k] = [];
+diff --git a/src/routes/budgets.js b/src/routes/budgets.js
+new file mode 100644
+index 0000000..00d06c8
+--- /dev/null
++++ b/src/routes/budgets.js
+@@ -0,0 +1,30 @@
++import { audit } from '../lib/audit.js';
++import { AppError } from '../lib/errors.js';
++import { newId } from '../lib/id.js';
++import { send } from '../lib/send.js';
++import { store } from '../lib/store.js';
++import { now } from '../lib/time.js';
++import { validate } from '../lib/validate.js';
++
++const MAX_TEXT = 80;
++
++export const routes = [
++  {
++    method: 'POST',
++    path: '/budgets',
++    handler: async ({ body }) => {
++      const { name, amountCents } = validate(body, { name: 'string', amountCents: 'cents' });
++      const trimmed = name.trim();
++      if (trimmed.length > MAX_TEXT) throw new AppError(422, 'too_long', `name must be at most ${MAX_TEXT} characters`);
++      const budget = { id: newId('bud'), name: trimmed, amountCents, currency: 'USD', createdAt: now() };
++      store.budgets.push(budget);
++      audit('budget.created', { budgetId: budget.id, name: budget.name, amountCents: budget.amountCents });
++      return send(201, { ...budget, apiVersion: 1 });
++    },
++  },
++  {
++    method: 'GET',
++    path: '/budgets',
++    handler: async () => send(200, { items: [...store.budgets], apiVersion: 1 }),
++  },
++];
+diff --git a/src/routes/index.js b/src/routes/index.js
+index 7baff16..4bd6d61 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -1,3 +1,4 @@
++import { routes as budgets } from './budgets.js';
+ import { routes as categories } from './categories.js';
+ import { routes as groups } from './groups.js';
+ import { routes as health } from './health.js';
+@@ -5,4 +6,4 @@ import { routes as reminders } from './reminders.js';
+ import { routes as templates } from './templates.js';
+ 
+ // Every route module is listed here.
+-export const routes = [...health, ...categories, ...templates, ...groups, ...reminders];
++export const routes = [...health, ...categories, ...templates, ...groups, ...reminders, ...budgets];
+diff --git a/test/routes/budgets.test.js b/test/routes/budgets.test.js
+new file mode 100644
+index 0000000..aca3cbe
+--- /dev/null
++++ b/test/routes/budgets.test.js
+@@ -0,0 +1,101 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { call, fresh } from '../helpers.js';
++import { store } from '../../src/lib/store.js';
++
++test('POST /budgets creates a budget and answers 201 with it', async () => {
++  fresh();
++  const r = await call('POST', '/budgets', { name: 'Groceries', amountCents: 40000 });
++  assert.equal(r.status, 201);
++  assert.match(r.body.id, /^bud_/);
++  assert.deepEqual(r.body, {
++    id: r.body.id,
++    name: 'Groceries',
++    amountCents: 40000,
++    currency: 'USD',
++    createdAt: '2026-12-01T12:00:00.000Z',
++    apiVersion: 1,
++  });
++  assert.equal(store.budgets.length, 1);
++});
++
++test('POST /budgets trims the name and records an audit entry', async () => {
++  fresh();
++  const r = await call('POST', '/budgets', { name: '  Utilities  ', amountCents: 12000 });
++  assert.equal(r.body.name, 'Utilities');
++  assert.equal(store.auditLog.length, 1);
++  assert.equal(store.auditLog[0].action, 'budget.created');
++  assert.equal(store.auditLog[0].budgetId, r.body.id);
++  assert.equal(store.auditLog[0].amountCents, 12000);
++});
++
++test('POST /budgets rejects a missing name with 422', async () => {
++  fresh();
++  const r = await call('POST', '/budgets', { amountCents: 5000 });
++  assert.equal(r.status, 422);
++  assert.deepEqual(r.body, { error: 'missing_field', message: 'name is required' });
++  assert.equal(store.budgets.length, 0);
++});
++
++test('POST /budgets rejects a missing or non-positive amountCents with 422', async () => {
++  fresh();
++  const missing = await call('POST', '/budgets', { name: 'Dining' });
++  assert.equal(missing.status, 422);
++  assert.equal(missing.body.error, 'missing_field');
++  const zero = await call('POST', '/budgets', { name: 'Dining', amountCents: 0 });
++  assert.equal(zero.status, 422);
++  assert.equal(zero.body.error, 'invalid_field');
++  const fraction = await call('POST', '/budgets', { name: 'Dining', amountCents: 12.5 });
++  assert.equal(fraction.status, 422);
++  assert.equal(fraction.body.error, 'invalid_field');
++  assert.equal(store.budgets.length, 0);
++});
++
++test('POST /budgets rejects a blank or non-string name with 422', async () => {
++  fresh();
++  const blank = await call('POST', '/budgets', { name: '   ', amountCents: 100 });
++  assert.equal(blank.status, 422);
++  assert.equal(blank.body.error, 'invalid_field');
++  const num = await call('POST', '/budgets', { name: 42, amountCents: 100 });
++  assert.equal(num.status, 422);
++  assert.equal(num.body.error, 'invalid_field');
++  assert.equal(store.budgets.length, 0);
++});
++
++test('POST /budgets accepts a name of exactly 80 characters after trimming', async () => {
++  fresh();
++  const name = 'a'.repeat(80);
++  const r = await call('POST', '/budgets', { name: `  ${name}  `, amountCents: 100 });
++  assert.equal(r.status, 201);
++  assert.equal(r.body.name, name);
++});
++
++test('POST /budgets rejects a name longer than 80 characters with 422 too_long', async () => {
++  fresh();
++  const r = await call('POST', '/budgets', { name: 'a'.repeat(81), amountCents: 100 });
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'too_long');
++  assert.equal(store.budgets.length, 0);
++});
++
++test('POST /budgets rejects a missing body with 422', async () => {
++  fresh();
++  const r = await call('POST', '/budgets', undefined);
++  assert.equal(r.status, 422);
++  assert.equal(r.body.error, 'invalid_body');
++});
++
++test('GET /budgets lists budgets as { items } with apiVersion', async () => {
++  fresh();
++  const empty = await call('GET', '/budgets');
++  assert.equal(empty.status, 200);
++  assert.deepEqual(empty.body, { items: [], apiVersion: 1 });
++
++  const a = await call('POST', '/budgets', { name: 'Groceries', amountCents: 40000 });
++  const b = await call('POST', '/budgets', { name: 'Transport', amountCents: 9000 });
++  const list = await call('GET', '/budgets');
++  assert.equal(list.status, 200);
++  const { apiVersion: _a, ...rowA } = a.body;
++  const { apiVersion: _b, ...rowB } = b.body;
++  assert.deepEqual(list.body, { items: [rowA, rowB], apiVersion: 1 });
++});

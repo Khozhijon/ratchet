@@ -48,4 +48,6 @@ broke D5, its own decision, once; that is not part of the primary measure.
 - Two runs per set-up, one small model per agent: small numbers. Read them as "no sign Ratchet beats
   a shared file on one branch", not as a ranking.
 
-Data: results/v4/ (three complete runs as JSON, and the run log).
+Data: results/v4/ has the three complete runs as JSON and the run log, and for the interrupted run its
+five task commits (ratchet-run2.patch) and agent runs. `node scripts/rescore-v4.mjs` scores those
+commits again.

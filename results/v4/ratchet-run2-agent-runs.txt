@@ -1,0 +1,9 @@
+# Agent runs of the interrupted Ratchet run 2 (from the run's own log): one run per task, no rework
+===== 2026-12-08T08:36:57.710Z claude exit=0 45151ms
+===== 2026-12-08T08:37:48.230Z kiro exit=0 49227ms
+===== 2026-12-08T08:38:49.419Z claude exit=0 59887ms
+===== 2026-12-08T08:39:54.194Z kiro exit=0 63202ms
+===== 2026-12-08T08:40:56.377Z claude exit=0 61775ms
+===== 2026-12-08T08:40:59.986Z kiro exit=1 3125ms
+
+T6, Kiro CLI said: You've reached your monthly usage limit. Please return next month to continue building.

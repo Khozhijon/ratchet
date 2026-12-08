@@ -167,7 +167,7 @@ that silently lost its Meko connection cannot pass as a clean run.
 A third set-up, **shared**, is one current rulebook that both tools read
 (`--conditions shared,meko --scenario scenario-v4.json`).
 
-The scenario is `demo/scenario.json`; the old Kiro file is `demo/silo/AGENTS.md`. Every run is in
+The scenario is `demo/scenario.json`; the old Kiro file is `demo/silo/AGENTS.md`. The runs are in
 `results/`, and the write-ups, including the negative results, are in `notes/`.
 
 ## When do you need this?
@@ -181,14 +181,15 @@ three new decisions, two runs per set-up, planned before the run
 | Broken / chances | **0 / 14** | **1 / 12** |
 
 Ratchet also used about 2.5 times the Claude Code input tokens and more Kiro credits (its second run
-stopped at the last task, when Kiro's free monthly limit ran out). So:
+stopped at the last task, when Kiro's free monthly limit ran out; `node scripts/rescore-v4.mjs`
+re-scores the five tasks it finished). So:
 
 | Your situation | Use |
 |---|---|
 | One repository, one branch, and somebody writes each decision into the file | **The file.** It is simpler and cheaper. |
 | An agent is working on a branch cut before the decision | Ratchet: the file reaches it only after a merge and a pull |
 | The same decisions must hold in several repositories | Ratchet: a second repository joins by copying `.ratchet.json`, and D1 blocks there too ([log](results/live-session.md)) |
-| Decisions are made in a chat and nobody writes them down | Ratchet: the agent saves it, a person approves it |
+| Decisions are made in a chat, and should reach the team only once a person agrees | Ratchet: the agent saves a proposal, a person approves it |
 | You need to know which rule blocked a change and where it came from | Ratchet: every review leaves a trace in Meko |
 
 The last four rows are how it is built, each shown once or by construction. The benchmark does not
@@ -228,8 +229,9 @@ measure them.
    artifact (`ratchet report <hash>`, or `artifact_get` from an agent). Exit code 1 if an approved
    rule is broken, so it works as a git hook ([examples/pre-push](examples/pre-push)).
 5. **Reviews teach**: a blocked review saves one memory per broken rule, and the decision log gains a
-   list of the rules reviews have found broken, so the next agent reads them before it starts. A memory
-   contributes only a rule id; the words come from the approved rule.
+   list of the rules reviews have found broken, so the next agent reads them before it starts (whether
+   that makes it break them less was not measured). A memory contributes only a rule id; the words come
+   from the approved rule.
 6. **Rules can go** (`ratchet retire R6`): a person retires a standard that a newer decision replaces.
    It is a line in `.ratchet.json`, read from the base commit, so no memory and no change under review
    can switch a rule off.
@@ -279,7 +281,8 @@ promoted memories, so a decision carries its own check.
 
 ## Run it
 
-Needs Node 22+, git and Meko. Everything below is free.
+Needs Node 22+, git and Meko. Ratchet and local Meko are free; the agent steps use your own Claude
+Code and Kiro plans.
 
 ```bash
 # 1. Meko, locally (open source, no account): https://github.com/yugabyte/meko
@@ -293,7 +296,7 @@ npm test                       # tests run against an in-memory stand-in for Mek
 # 3. A throwaway project: codify its standards
 R="$PWD"
 cp -R demo/tiny-ledger /tmp/tiny-ledger && cd /tmp/tiny-ledger
-git init -q && git add -A && git commit -qm start
+git init -q -b main && git add -A && git commit -qm start
 node "$R/bin/ratchet.js" init --project tiny-ledger --agents claude,kiro
 git add -A && git commit -qm "team context lives in Meko"
 
@@ -307,7 +310,9 @@ meko agent connect kiro
 
 # 6. The people side
 node "$R/bin/ratchet.js" review --base main      # a whole branch; examples/pre-push does this on push
-node "$R/bin/ratchet.js" pending                 # decisions agents saved, with their check lines
+node "$R/bin/ratchet.js" learn --id D1 --title "Lists paginate" --text "Every list answers items and nextCursor." \
+  --check '{"files":"src/routes/*.js","when":"items","require":"nextCursor"}'   # what an agent does with memory_add
+node "$R/bin/ratchet.js" pending                 # decisions waiting, with their check lines
 node "$R/bin/ratchet.js" decisions               # every approved one, read directly (no search)
 node "$R/bin/ratchet.js" approve D1             # now it blocks
 node "$R/bin/ratchet.js" trace <conversation-id> # which rules a review used
