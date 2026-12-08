@@ -41,6 +41,6 @@
     "Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.",
     "An earlier v1 scenario showed no benefit either, because its decisions were already visible in the code: notes/bench-v1-findings.md.",
     "Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5) and ground-truth checker in every arm. The checker holds every rule and decision, never asks Meko, scores the first try and writes the rework feedback.",
-    "Run on 1 Dec 2026 with the code of that day. `ratchet review` ran after each finished task and only recorded its result, so it changed no number in these tables. Since then the review agent was rewritten, and so was the pointer paragraph about saving a decision (the benchmark saved decisions itself). The benchmark has not been re-run."
+    "Run on 1 Dec 2026 with the code of that day. `ratchet review` ran after each finished task and only recorded its result, so it changed no number in these tables. Since then the review agent was rewritten, as were the pointer paragraph about saving a decision (the benchmark saved decisions itself) and the sentence, in the pointer and the decision log, about a decision that contradicts a standard. The benchmark has not been re-run."
   ]
 }

@@ -130,7 +130,7 @@ export function siblingPath(pattern, path) {
   return pattern.replaceAll('{name}', name).replaceAll('{base}', base);
 }
 
-/** The newest spec of each id wins (a decision can tighten a rule). */
+/** One spec per id: the later line in the standards wins. Review renames a memory that reuses an id. */
 export function dedupeRules(rules) {
   const byId = new Map();
   for (const r of rules) byId.set(r.id, r);

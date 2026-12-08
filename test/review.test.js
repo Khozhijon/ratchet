@@ -40,6 +40,22 @@ test('init codifies the standards into one datapack and writes pointer files, no
   assert.equal(again.datapack_id, cfg.datapack_id);
 });
 
+test('init keeps text a team already has in its rules file, and a second run changes only its block', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ratchet-stubs-'));
+  writeFileSync(join(dir, 'CLAUDE.md'), '# Ours\n\nRun make test.\n');
+  const cfg = { project: 'p', datapack_id: 'dp-1', datapack_name: 'ratchet/p' };
+  const kept = [];
+  writeStubs(dir, cfg, ['claude'], (f) => kept.push(f));
+  writeFileSync(join(dir, 'CLAUDE.md'), readFileSync(join(dir, 'CLAUDE.md'), 'utf8') + '\nAdded later.\n');
+  writeStubs(dir, { ...cfg, datapack_id: 'dp-2' }, ['claude']);
+  const text = readFileSync(join(dir, 'CLAUDE.md'), 'utf8');
+  assert.deepEqual(kept, ['CLAUDE.md']);
+  assert.ok(text.startsWith('# Ours\n\nRun make test.\n'));
+  assert.ok(text.endsWith('\nAdded later.\n'));
+  assert.ok(text.includes('dp-2') && !text.includes('dp-1'));
+  assert.equal(text.split('<!-- ratchet:start -->').length, 2);
+});
+
 test('review blocks approved rules, warns on proposed decisions, and saves its trace', async () => {
   const dir = repo();
   const f = fakeMeko();

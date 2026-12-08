@@ -108,7 +108,8 @@ Before you write or change code:
 1. Call the meko MCP tool \`context_search\` with that datapack_id, the query \`team decision log\`
    and limit 20. It returns \`team-decision-log.md\`: every decision the team made after the
    standards were written. They are short; follow all of them, in every task, even when the task
-   does not mention them. A decision overrides older standards text it contradicts.
+   does not mention them. If a decision contradicts a standard, tell the person: the review keeps
+   checking the standard until someone edits it.
 2. Call \`context_search\` again with a query that names the task and the files you will touch, for
    the standards that apply. Do it again when you move to a different area.
 3. Follow every rule it returns. Lines starting \`ratchet-check:\` are how the review agent checks
@@ -137,14 +138,30 @@ export const STUB_FILES = {
   cursor: '.cursor/rules/team-context.mdc',
 };
 
-export function writeStubs(cwd, config, agents = ['claude', 'kiro', 'codex']) {
+const START = '<!-- ratchet:start -->';
+const END = '<!-- ratchet:end -->';
+
+/**
+ * Writes the pointer between two markers. Text a team already has in the file is never replaced:
+ * the pointer is added under it (`onKept` names such a file), and a later run changes only the block.
+ */
+export function writeStubs(cwd, config, agents = ['claude', 'kiro', 'codex'], onKept = () => {}) {
   const written = [];
   for (const a of agents) {
     const rel = STUB_FILES[a];
     if (!rel || written.includes(rel)) continue;
     const abs = join(cwd, rel);
     mkdirSync(dirname(abs), { recursive: true });
-    const body = a === 'kiro' ? `---\ninclusion: always\n---\n\n${agentStub(config, a)}` : agentStub(config, a === 'claude' ? 'claude_code' : a);
+    const block = `${START}\n${agentStub(config, a === 'claude' ? 'claude_code' : a)}${END}\n`;
+    const old = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+    const from = old.indexOf(START);
+    const to = old.indexOf(END, from);
+    let body;
+    if (from >= 0 && to > from) body = old.slice(0, from) + block + old.slice(to + END.length).replace(/^\n/, '');
+    else if (old.trim()) {
+      body = `${old.replace(/\n*$/, '\n\n')}${block}`;
+      onKept(rel);
+    } else body = a === 'kiro' ? `---\ninclusion: always\n---\n\n${block}` : block;
     writeFileSync(abs, body);
     written.push(rel);
   }

@@ -74,8 +74,10 @@ async function main() {
     if (!o.project) throw new Error('--project is required');
     const meko = client();
     const cfg = await codify(meko, { cwd, project: o.project, standardsDir: o.standards, log: say });
-    const files = writeStubs(cwd, cfg, o.agents.split(','));
+    const kept = [];
+    const files = writeStubs(cwd, cfg, o.agents.split(','), (f) => kept.push(f));
     say(`${cfg.files.length} files, ${cfg.rules.length} checkable rules in ${cfg.datapack_name}. Wrote ${files.join(', ')}.`);
+    if (kept.length) say(`Kept your own text in ${kept.join(', ')} and added the pointer under it. Remove rules there that Meko now holds.`);
     say('Connect your agents to Meko: meko agent connect claude; meko agent connect kiro');
     return;
   }

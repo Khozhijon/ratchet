@@ -19,10 +19,13 @@ export const routes = [
 `;
 
 const CAPTIONS = {
+  'meko-knowledge.png': 'One Meko datapack for the project: the standards, the team decision log, and the decision a person approved. Meko’s own web UI.',
   'meko-review.png': 'A blocked review: the decision trace names the rules that applied, the broken ones and where each came from.',
   'meko-kiro.png': 'Kiro CLI’s own turn about the fix, with its reasoning and plan.',
 };
 
+const HERO = 'meko-knowledge.png';
+const figure = (p) => `<figure><a href="img/${basename(p)}"><img loading="lazy" src="img/${basename(p)}" alt="${esc(CAPTIONS[basename(p)] || '')}"></a><figcaption>${esc(CAPTIONS[basename(p)] || '')}</figcaption></figure>`;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function buildSite({ report, drift, trace, outDir, rules = [], rulesSource, review = '', shots = [] }) {
@@ -78,6 +81,7 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 <p class="tag">Teach a standard once. Every coding agent on the team gets it.</p>
 <p class="lede">For teams that use more than one coding agent. A decision you give one agent is saved in <a href="https://mekodata.ai">Meko</a>, a person approves it, the other agents fetch it before they code, and a reviewer checks each change against it.</p>
 <p class="links"><a href="https://youtu.be/oAXMIeMp9kg">Demo video</a> · <a href="https://github.com/Khozhijon/ratchet">Code on GitHub</a> · <a href="slides.pdf">Slides (PDF)</a></p>
+${shots.filter((p) => basename(p) === HERO).map(figure).join('')}
 
 <h2>Try the reviewer</h2>
 <p>This is the reviewer's own checking code running in your browser, with the demo team's rules. Edit the file and watch the verdict. Nothing is sent anywhere.</p>
@@ -94,7 +98,7 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 
 <h2>What the team's memory holds</h2>
 <p>Both agents and the reviewer write to one Meko datapack. These are from the session above, in Meko's own web UI.</p>
-${shots.map((p) => `<figure><a href="img/${basename(p)}"><img loading="lazy" src="img/${basename(p)}" alt="${esc(CAPTIONS[basename(p)] || '')}"></a><figcaption>${esc(CAPTIONS[basename(p)] || '')}</figcaption></figure>`).join('')}
+${shots.filter((p) => basename(p) !== HERO).map(figure).join('')}
 ${trace?.decision ? `<details><summary>The team decision log entry, as Claude Code saved it</summary><pre>${esc(trace.decision)}</pre></details>` : ''}
 ${review ? `<details><summary>The blocked review report, as saved in Meko (an artifact)</summary><pre>${esc(review)}</pre></details>` : ''}
 

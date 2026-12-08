@@ -48,7 +48,7 @@ test('forbid, exclude, require with when, name and sibling', () => {
   assert.deepEqual(got, ['R10@src/routes/Members.js', 'R2@src/routes/Members.js', 'R4@src/routes/Members.js', 'R6@src/routes/ok.js', 'R7@src/routes/Members.js'].sort());
 });
 
-test('a rule restated later (a decision tightening it) replaces the earlier spec', () => {
+test('of two standards lines with one id, the later one is checked', () => {
   const v = checkChange([{ id: 'A', files: '**', forbid: 'foo' }, { id: 'A', files: '**', forbid: 'bar' }], { files: [file('a.js', ['foo', 'bar'])], exists: () => true });
   assert.deepEqual(v.map((x) => x.line), [2]);
 });

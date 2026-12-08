@@ -34,5 +34,5 @@ prose.D1 = (trace.decision || '').split('\nratchet-check:')[0].replace(/^D1: /, 
 for (const r of rules) if (prose[r.id]) r.message = prose[r.id].replace(/`/g, '').replace(/\s+/g, ' ').trim();
 const rulesSource = `${rules.length} rules: the demo project's standards` + (trace.decision ? ' and decision D1 as Claude Code saved it in the session below.' : '.');
 const review = readFileSync(join(root, 'results/review-blocked.md'), 'utf8');
-const shots = ['meko-review.png', 'meko-kiro.png'].map((f) => join(root, 'notes/img', f));
+const shots = ['meko-knowledge.png', 'meko-review.png', 'meko-kiro.png'].map((f) => join(root, 'notes/img', f));
 console.log(buildSite({ report, drift: drift(d), trace, rules, rulesSource, review, shots, outDir: join(root, 'site') }));

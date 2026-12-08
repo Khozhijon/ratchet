@@ -126,7 +126,7 @@ when decisions do not travel at all. One rules file read by both tools was not m
 - Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.
 - An earlier v1 scenario showed no benefit either, because its decisions were already visible in the code: notes/bench-v1-findings.md.
 - Same prompts, models (Claude Code haiku, Kiro CLI claude-haiku-4.5) and ground-truth checker in every arm. The checker holds every rule and decision, never asks Meko, scores the first try and writes the rework feedback.
-- Run on 1 Dec 2026 with the code of that day. `ratchet review` ran after each finished task and only recorded its result, so it changed no number in these tables. Since then the review agent was rewritten, and so was the pointer paragraph about saving a decision (the benchmark saved decisions itself). The benchmark has not been re-run.
+- Run on 1 Dec 2026 with the code of that day. `ratchet review` ran after each finished task and only recorded its result, so it changed no number in these tables. Since then the review agent was rewritten, as were the pointer paragraph about saving a decision (the benchmark saved decisions itself) and the sentence, in the pointer and the decision log, about a decision that contradicts a standard. The benchmark has not been re-run.
 
 What went wrong in 0.1, and why the log fixes it: the agents did call Meko (Claude Code made
 42 searches; Kiro made 67 calls that its event stream does not name), but the
@@ -200,7 +200,8 @@ tools read would give both the same text. If that is all you need, use it. What 
 1. **Codify** (`ratchet init`): creates the datapack, uploads `standards/*.md` into its knowledge
    base, stores every machine-checkable line as one rule-index artifact, and writes a short pointer
    file for each agent (`CLAUDE.md`, `AGENTS.md`, `.kiro/steering/team-context.md`). No rules are
-   copied into the pointers, so there is nothing to drift.
+   copied into the pointers, so there is nothing to drift. Text you already have in those files is kept:
+   the pointer is added under it, between two markers.
 2. **Learn once** (the agent's own `memory_add`, or `ratchet learn`): a decision is saved as a
    memory, a *proposal*, which reviews warn on. A person approves it (`ratchet approve`), which promotes it with
    `memory_promote` and rebuilds the datapack's **team decision log** (`team-decision-log.md`) from
