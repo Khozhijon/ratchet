@@ -1,1 +1,1 @@
-Ratchet is open source, has no dependencies, and runs at no cost on local Meko. You can try the reviewer in your browser. Lead developer: Khozhijon, who directed an A I pair programmer, Claude Code, and reviewed and tested the code. The voice you hear is synthesised.
+A second repository can join the same memory, and the same decision blocks there. Ratchet is open source, has no dependencies, and runs at no cost on local Meko. Lead developer: Khozhijon, who directed an A I pair programmer, Claude Code, and reviewed and tested the code. The voice you hear is synthesised.

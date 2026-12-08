@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copy to .git/hooks/pre-push (chmod +x) in a project that ran `ratchet init`.
+# Stops a push that breaks an approved rule. Needs Meko reachable from this machine.
+#   RATCHET_HOME: where you cloned Ratchet
+exec node "${RATCHET_HOME:?set RATCHET_HOME to your Ratchet clone}/bin/ratchet.js" review --base origin/main --title pre-push

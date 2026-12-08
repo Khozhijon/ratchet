@@ -6,7 +6,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Meko, mekoTarget } from '../src/meko.js';
 import { codify, writeStubs, drift, loadConfig } from '../src/init.js';
-import { review } from '../src/review.js';
+import { review, loadRules, promotedMemories } from '../src/review.js';
 import { proposeDecision, approveDecisions, pendingDecisions, publishDecisionLog } from '../src/learn.js';
 import { runCondition, renderResults } from '../src/bench.js';
 import { claudeAgent, kiroAgent } from '../src/agents.js';
@@ -24,6 +24,8 @@ const HELP = `ratchet: teach a standard once; every coding agent follows it.
       Save a decision made in a session, as a proposal (reviews warn on it).
   ratchet pending | ratchet approve <memory-id>...
       List proposed decisions; a person approves them into the shared knowledge base.
+  ratchet decisions
+      Print every approved decision, read directly from Meko (for scripts and hooks).
   ratchet trace <conversation-id>
       Show a conversation's turns: reasoning (which rules, from where), plan, and the Meko calls.
   ratchet report <artifact-hash>
@@ -103,7 +105,12 @@ async function main() {
   if (cmd === 'pending') {
     const meko = client();
     const conv = await meko.conversation('pending decisions', { kind: 'pending' });
-    for (const m of await pendingDecisions(meko, conv)) say(`${m.id}  ${m.agent}  ${m.text.split('\n')[0]}`);
+    // The whole memory, check line included: it is what the person is about to make blocking.
+    const taken = new Set((await loadRules(meko, conv, { rulesArtifact: loadConfig(cwd)?.rules_artifact })).reused.map((r) => r.source.id));
+    for (const m of await pendingDecisions(meko, conv)) {
+      say(`${m.id}  ${m.agent}\n  ${m.text.replace(/\n/g, '\n  ')}`);
+      if (taken.has(m.id)) say('  NOTE: this id is already used by another rule. Approving adds a second check; it replaces nothing.');
+    }
     return;
   }
   if (cmd === 'approve') {
@@ -113,6 +120,12 @@ async function main() {
     say(`Approved (promoted to shared knowledge): ${r.promoted.join(', ') || 'none'}${r.notFound.length ? '; not found: ' + r.notFound.join(', ') : ''}`);
     const logDoc = await publishDecisionLog(meko, conv, { log: say });
     say(`Team decision log rebuilt: ${logDoc.count} decisions.`);
+    return;
+  }
+  if (cmd === 'decisions') {
+    // The same list as the team decision log, read directly: complete, no ranked search.
+    const list = (await promotedMemories(client())).filter((m) => /ratchet-check:|^D\d+:/m.test(m.data || ''));
+    for (const m of list.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))) say(`- ${m.data.replace(/\n/g, '\n  ')}`);
     return;
   }
   if (cmd === 'trace') {

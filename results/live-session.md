@@ -256,3 +256,35 @@ the id of the *next* item instead, so a client that follows D1 gets one item twi
 looks for `nextCursor`. Also, in step 1 Claude Code put pagination in a helper, so `members.js`
 never mentions `items` and D1's check did not look at that file at all. Pattern checks catch what
 they are written to catch; a person still reads the change.
+
+## 5. A second repository, the same memory
+
+A new folder standing for another service got a copy of the first project's `.ratchet.json`, plus two
+library files, and then an unpaginated `GET /invoices` with a test, written for this check. No agent
+was involved. `ratchet review` there:
+
+```
+# Ratchet review: invoices, second repository
+
+**CHANGES REQUESTED** · 2 files · 11 rules from Meko (10 standards, 1 approved decisions, 0 proposals) · no model tokens
+
+## Blocking
+- **D1** (Lists paginate with limit and cursor) `src/routes/invoices.js` must contain /nextCursor/ — from promoted_memory 048ee79e
+
+## Warnings (proposed decisions, not yet approved)
+_None._
+
+## Applied to this change
+- broken: D1 (promoted memory 048ee79e by claude_code:tiny-ledger-live-202612072303) Lists paginate with limit and cursor
+- passed: R1 (01-coding-standards.md) Money is whole cents
+- passed: R2 (01-coding-standards.md) Log through log()
+- passed: R3 (01-coding-standards.md) Throw AppError
+- passed: R5 (01-coding-standards.md) Named exports only
+- passed: R6 (01-coding-standards.md) Time comes from now()
+- passed: R7 (01-coding-standards.md) Every route module has a test
+- passed: R9 (01-coding-standards.md) Handlers answer with send()
+- passed: R10 (01-coding-standards.md) kebab-case file names
+```
+
+D1, said once to Claude Code in the first repository, blocks in the second.
+

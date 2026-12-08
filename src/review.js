@@ -11,30 +11,37 @@ import { loadConfig } from './init.js';
  *   standards  the rule index artifact written by `ratchet init` (artifact_get)
  *   decisions  memories a person promoted (approved: they block)
  *   proposals  memories not yet approved (they only warn)
- * A proposal that reuses the id of a rule already there is not checked; it is listed in `.shadowed`.
+ * No memory replaces a rule. Agents choose their own ids, so a memory that reuses one with a
+ * different check is checked beside the first, as `R2~<memory>`, and listed in `.reused`.
  */
 export async function loadRules(meko, conversationId, { rulesArtifact, promoted } = {}) {
   if (!rulesArtifact) throw new Error('no rule index in .ratchet.json: run `ratchet init` again');
   const index = JSON.parse((await meko.getArtifact(conversationId, rulesArtifact)).text);
   const approved = promoted ?? (await promotedMemories(meko));
   const all = (await meko.call('memory_get_all', { conversation_id: conversationId })).memories || [];
-  // A later rule of the same id wins, so the order is: standards, then proposals, then approvals.
   const byId = new Map(index.map((r) => [r.id, { ...r, status: 'approved' }]));
-  const approvedIds = new Set(approved.map((m) => m.id));
+  const reused = [];
+  const add = (rule, status) => {
+    const first = byId.get(rule.id);
+    if (!first) return byId.set(rule.id, { ...rule, status });
+    if (sameCheck(first, rule)) return; // the same decision saved twice
+    const id = `${rule.id}~${String(rule.source.id).slice(0, 6)}`;
+    byId.set(id, { ...rule, id, status });
+    reused.push({ ...rule, id, was: rule.id });
+  };
   const oldestFirst = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
-  const shadowed = [];
-  for (const m of all.filter((m) => !approvedIds.has(m.id)).sort(oldestFirst)) {
-    for (const r of rulesInText(m.data ?? m.memory, { kind: 'memory', id: m.id, agent: m.agent_id })) {
-      if (!byId.has(r.id)) byId.set(r.id, { ...r, status: 'proposed' });
-      else shadowed.push(r);
-    }
-  }
+  const approvedIds = new Set(approved.map((m) => m.id));
   for (const m of [...approved].sort(oldestFirst)) {
-    for (const r of rulesInText(m.data, { kind: 'promoted_memory', id: m.id, agent: m.agent_id })) byId.set(r.id, { ...r, status: 'approved' });
+    for (const r of rulesInText(m.data, { kind: 'promoted_memory', id: m.id, agent: m.agent_id })) add(r, 'approved');
+  }
+  for (const m of all.filter((m) => !approvedIds.has(m.id)).sort(oldestFirst)) {
+    for (const r of rulesInText(m.data ?? m.memory, { kind: 'memory', id: m.id, agent: m.agent_id })) add(r, 'proposed');
   }
   const rules = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-  return Object.assign(rules, { shadowed });
+  return Object.assign(rules, { reused });
 }
+
+const sameCheck = (a, b) => ['files', 'exclude', 'forbid', 'require', 'when', 'name', 'sibling'].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 
 export async function promotedMemories(meko) {
   const r = await meko.rest(`/promoted-memories?datapack_id=${meko.datapackId}&page_size=100`);
@@ -50,15 +57,13 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
   const bad = [];
   const all = checkChange(rules, change, { onBadRule: (rule, e) => bad.push({ rule, why: e.message }) });
   const applied = appliedRules(rules, change).filter((r) => !bad.some((b) => b.rule.id === r.id));
-  const skipped = [
-    ...bad.map((b) => `${cite(b.rule)}: its pattern is not valid (${b.why})`),
-    ...rules.shadowed.map((r) => `${cite(r)}: proposed under an id that is already in use`),
-  ];
+  const skipped = bad.map((b) => `${cite(b.rule)}: its pattern is not valid (${b.why})`);
+  const reused = rules.reused.map((r) => `${cite(r)}: reuses the id ${r.was}; it replaces nothing and is checked beside it`);
   const status = new Map(rules.map((r) => [r.id, r.status]));
   const blocking = all.filter((v) => status.get(v.rule) !== 'proposed');
   const warnings = all.filter((v) => status.get(v.rule) === 'proposed');
   const verdict = blocking.length ? 'CHANGES REQUESTED' : 'APPROVED';
-  const report = renderReport({ title, verdict, change, rules, applied, blocking, warnings, skipped });
+  const report = renderReport({ title, verdict, change, rules, applied, blocking, warnings, skipped, reused });
 
   const art = await meko.putArtifact(conv, `review-${slug(title)}.md`, report);
   const used = [...new Set(all.map((v) => v.rule))].map((id) => cite(rules.find((r) => r.id === id)));
@@ -70,6 +75,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
       `${rules.filter((r) => r.status === 'proposed').length} proposed). Applied to these files: ` +
       `${applied.map(cite).join(', ') || 'none'}. Broken: ${used.join(', ') || 'none'}. ` +
       (skipped.length ? `Not checked: ${skipped.join('; ')}. ` : '') +
+      (reused.length ? `Reused ids: ${reused.join('; ')}. ` : '') +
       `Report artifact: ${art.content_hash}`,
     plan: [
       'Read every rule from the datapack: the rule index artifact, promoted memories, proposals.',
@@ -88,7 +94,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
   return { verdict, blocking, warnings, rules, report, conversationId: conv, artifact: art };
 }
 
-export function renderReport({ title, verdict, change, rules, applied = [], blocking, warnings, skipped = [] }) {
+export function renderReport({ title, verdict, change, rules, applied = [], blocking, warnings, skipped = [], reused = [] }) {
   const line = (v) => `- **${v.rule}** ${v.title ? '(' + v.title + ') ' : ''}\`${v.path}${v.line ? ':' + v.line : ''}\` ${v.message} — from ${v.source?.kind === 'knowledge' ? v.source.id : `${v.source?.kind || '?'} ${String(v.source?.id || '').slice(0, 8)}`}`;
   const count = (k) => rules.filter((r) => r.source?.kind === k).length;
   return [
@@ -106,6 +112,7 @@ export function renderReport({ title, verdict, change, rules, applied = [], bloc
     applied.map((r) => `- ${[...blocking, ...warnings].some((v) => v.rule === r.id) ? 'broken' : 'passed'}: ${cite(r)}${r.title ? ' ' + r.title : ''}`).join('\n') || '_No rule looks at these files._',
     '',
     ...(skipped.length ? ['## Not checked', ...skipped.map((s) => `- ${s}`), ''] : []),
+    ...(reused.length ? ['## Reused ids', ...reused.map((s) => `- ${s}`), ''] : []),
   ].join('\n');
 }
 

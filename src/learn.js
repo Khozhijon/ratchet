@@ -67,13 +67,15 @@ export async function publishDecisionLog(meko, conversationId, { fallback = [], 
     ...texts.map((t) => `- ${t.replace(/\n/g, '\n  ')}`),
     '',
   ].join('\n');
-  // Remove the previous log so a search never finds an older, shorter copy.
-  await removeDocuments(meko, await documentsNamed(meko, DECISION_LOG), log);
+  const older = await documentsNamed(meko, DECISION_LOG);
   const dir = mkdtempSync(join(tmpdir(), 'ratchet-log-'));
   const file = join(dir, DECISION_LOG);
   writeFileSync(file, body);
   const up = await meko.uploadDocument(conversationId, file);
   const key = up.key || up.document_key;
   if (key) await waitIndexed(meko, conversationId, key, log);
+  // Only now remove the previous log, so a failed upload still leaves one and a search never
+  // finds an older, shorter copy afterwards.
+  if (!up.already_uploaded) await removeDocuments(meko, older, log);
   return { count: texts.length, body };
 }

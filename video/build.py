@@ -63,7 +63,7 @@ def main():
     casts = {k: gif(os.path.join(B, k + ".cast")) for k in ["s1", "s3", "r1", "r2", "r3"]}
     plan = [
         ("01", [("png", st("slide-01.png"), 1), ("gif", casts["s1"], 4)]),
-        ("02", [("png", st("slide-03.png"), 3), ("png", st("slide-10.png"), 2)]),
+        ("02", [("png", st("slide-03.png"), 1), ("png", st("slide-04.png"), 1)]),
         ("03", [("gif", casts["s3"], 1)]),
         ("04", [("gif", casts["r1"], 1)]),
         ("05", [("gif", casts["r2"], 4), ("png", st("slide-06.png"), 1)]),

@@ -38,6 +38,10 @@
     {
       "who": "What a pattern check missed",
       "what": "Kiro’s cursor is the id of the next item, not of the last item seen as D1 says. The check only looks for nextCursor, so a person still reads the change."
+    },
+    {
+      "who": "A second repository",
+      "what": "It joined the same datapack by copying .ratchet.json. An unpaginated list written for the check was blocked by D1 there too."
     }
   ]
 }

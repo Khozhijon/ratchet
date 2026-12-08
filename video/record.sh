@@ -47,6 +47,6 @@ s3)
   PROJECT="tiny-ledger-$(date +%H%M)"
   t "ratchet init --project $PROJECT --agents claude,kiro"
   git add -A >/dev/null; git -c user.name=demo -c user.email=demo@example.invalid commit -qm "ratchet init" >/dev/null
-  t "cat CLAUDE.md"
+  t "head -12 CLAUDE.md"
   sleep 2 ;;
 esac

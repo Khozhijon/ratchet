@@ -54,7 +54,7 @@ R2  from 01-coding-standards.md
 R7  from 01-coding-standards.md</pre></li><li><div class="who">Kiro CLI reads the report from Meko</div><div class="what">artifact_get with the report’s hash, then the decision log; it fixed the file, added the test and logged its own turn. The next review: APPROVED.</div><pre>meko artifact_get 0af0f20619a6…
 meko context_search &quot;team decision log&quot;
 ... edits, npm test: 17 of 17
-meko conversation_add_message</pre></li><li><div class="who">What a pattern check missed</div><div class="what">Kiro’s cursor is the id of the next item, not of the last item seen as D1 says. The check only looks for nextCursor, so a person still reads the change.</div></li></ol>
+meko conversation_add_message</pre></li><li><div class="who">What a pattern check missed</div><div class="what">Kiro’s cursor is the id of the next item, not of the last item seen as D1 says. The check only looks for nextCursor, so a person still reads the change.</div></li><li><div class="who">A second repository</div><div class="what">It joined the same datapack by copying .ratchet.json. An unpaginated list written for the check was blocked by D1 there too.</div></li></ol>
 
 <h2>What the team's memory holds</h2>
 <p>Both agents and the reviewer write to one Meko datapack. These are from the session above, in Meko's own web UI.</p>

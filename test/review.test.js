@@ -93,9 +93,24 @@ test('the trace names the rules applied, and one bad or reused rule does not sto
   const turn = f.state.turns.at(-1);
   assert.match(turn.reasoning, /Applied to these files: R1 \(01-coding-standards\.md\), R2/);
   assert.match(turn.reasoning, /D9 .*pattern is not valid/);
-  assert.match(turn.reasoning, /R2 .*id that is already in use/);
+  assert.match(turn.reasoning, /R2~.*reuses the id R2; it replaces nothing/);
   assert.ok(!/R9 /.test(turn.reasoning), 'a route-only rule does not apply to src/lib');
   assert.match(r.report, /## Applied to this change\n- passed: R1/);
+});
+
+test('an approved memory cannot replace a standard or another agent\'s decision with the same id', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  const conv = await meko.conversation('session');
+  const say = (id, forbid) => proposeDecision(meko, { id, title: 't', text: 'x.', check: { files: 'src/**/*.js', forbid }, conversationId: conv });
+  const ids = [await say('R2', 'never-matches'), await say('D2', 'alpha'), await say('D2', 'beta'), await say('D2', 'alpha')].map((r) => r.memoryId);
+  await approveDecisions(meko, conv, ids);
+  writeFileSync(join(dir, 'src/lib/a.js'), `export const a = () => console.log('alpha beta');\n`);
+  const r = await review(meko, { cwd: dir, title: 'reused ids' });
+  assert.deepEqual(r.blocking.map((v) => v.rule.replace(/~.*/, '~')).sort(), ['D2', 'D2~', 'R2'], 'both D2 checks and the real R2 still block');
+  assert.equal(r.rules.filter((x) => x.id.startsWith('D2')).length, 2, 'the same check saved twice counts once');
 });
 
 test('review works for a project in a folder of a bigger repository', async () => {

@@ -201,8 +201,9 @@ Never call console.* outside src/lib/log.js.
 <!-- 9 -->
 <section class="s"><div class="band"><span class="n">12</span><h2>Built to use</h2></div>
 <div class="body"><ul class="big">
-  <li>Zero runtime dependencies, Node 22, MIT license. 24 tests against an in-memory Meko stand-in.</li>
-  <li><code>ratchet review</code> exits 1 on a broken approved rule: a pre-commit hook or CI step.</li>
+  <li>Zero runtime dependencies, Node 22, MIT license. 25 tests against an in-memory Meko stand-in.</li>
+  <li><code>ratchet review</code> exits 1 on a broken approved rule: a pre-push hook is included.</li>
+  <li>A second repository joins the same memory by copying one file; the decision blocks there too.</li>
   <li>$0 on local Meko.</li>
   <li>Try the reviewer in the browser: khozhijon.github.io/ratchet</li>
   <li>Next: a fresh benchmark on new tasks against a shared rules file, Meko Cloud, PR comments.</li>

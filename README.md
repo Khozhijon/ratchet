@@ -46,6 +46,9 @@ were broken, and where each came from.
 
 ![A blocked review in Meko: the decision trace names the rules applied and broken](notes/img/meko-review.png)
 
+(The review fetches the rule index and the proposals directly, with `artifact_get` and
+`memory_get_all`, not by search.)
+
 **Kiro's turn about the fix, logged by Kiro itself in the same datapack:**
 
 ![Kiro's own logged turn in Meko, with its reasoning and plan](notes/img/meko-kiro.png)
@@ -169,6 +172,8 @@ It is the obvious alternative, and the benchmark did **not** measure it: a singl
 tools read would give both the same text. If that is all you need, use it. What Ratchet adds:
 
 - the agent saves the decision itself, mid-session, attributed to it, with no commit to remember;
+- it reaches other repositories: a second one joins the same memory by copying `.ratchet.json`, and
+  D1 blocks there too ([log](results/live-session.md));
 - it reaches branches cut before it existed: in the session above Kiro's branch predated the merge,
   so a rules-file edit made on the other branch would not have been in its checkout;
 - it is a proposal first (reviews only warn), and a person's approval puts it in the log every agent
@@ -206,7 +211,7 @@ tools read would give both the same text. If that is all you need, use it. What 
    promoted memories, pending proposals), runs each rule's check on the added lines and new files,
    and records the review: a conversation turn with its reasoning and plan, and the report as an
    artifact (`ratchet report <hash>`, or `artifact_get` from an agent). Exit code 1 if an approved
-   rule is broken, so it works as a pre-merge hook or CI step.
+   rule is broken, so it works as a git hook ([examples/pre-push](examples/pre-push)).
 
 Rules are plain text that people and agents read. Each carries one line a program can check:
 
@@ -278,8 +283,9 @@ meko agent connect claude
 meko agent connect kiro
 
 # 6. The people side
-node "$R/bin/ratchet.js" review --base main      # in CI or a pre-merge hook; CI must reach Meko
-node "$R/bin/ratchet.js" pending                 # decisions agents saved
+node "$R/bin/ratchet.js" review --base main      # a whole branch; examples/pre-push does this on push
+node "$R/bin/ratchet.js" pending                 # decisions agents saved, with their check lines
+node "$R/bin/ratchet.js" decisions               # every approved one, read directly (no search)
 node "$R/bin/ratchet.js" approve <memory-id>     # now it blocks
 node "$R/bin/ratchet.js" trace <conversation-id> # which rules a review used
 ```
@@ -310,6 +316,10 @@ install's `~/.meko/client.token`.
 - Which files a rule looks at is also a pattern. In the session above Claude Code put pagination in a
   helper, so `members.js` never mentions `items` and D1's check did not look at it.
 - Agents get the decision log through ranked search. It has been tested with up to 3 decisions.
+- A decision cannot yet replace an older one. A memory that reuses an id is checked beside the first
+  (so no agent can quietly weaken a rule); retiring a rule means removing it in Meko or in the
+  standards files.
+- A hosted CI runner cannot reach a Meko that runs on your own machine.
 - A standards file edited later needs `ratchet init` again to refresh the rule index.
 - The reviewer reads the first 100 approved decisions.
 - Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
