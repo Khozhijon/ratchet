@@ -9,8 +9,8 @@ standards, the architecture decisions and the decisions made along the way in on
 
 - **One agent hears it.** It saves the decision to Meko; a person approves it.
 - **Every agent gets it.** Claude Code and Kiro CLI fetch the team's decision log before they code.
-- **A reviewer holds them to it.** `ratchet review` checks each change against every rule in the
-  datapack and records which rule came from where. It is a program, not a model: no tokens, same
+- **A reviewer holds them to it.** `ratchet review` checks each change against every machine-checkable
+  rule in the datapack and records which rule came from where. It is a program, not a model: no tokens, same
   verdict every time.
 
 Measured on a six-feature benchmark: with a rules file per tool, where nothing carries a decision
@@ -207,7 +207,7 @@ tools read would give both the same text. If that is all you need, use it. What 
    Meko's promoted memories.
 3. **Decisions first, then search**: before coding, each agent fetches the decision log with one
    fixed `context_search` ("team decision log"), then searches for the standards its task needs.
-4. **Review** (`ratchet review`): reads the *complete* rule set from Meko (rule-index artifact,
+4. **Review** (`ratchet review`): reads every machine-checkable rule from Meko (rule-index artifact,
    promoted memories, pending proposals), runs each rule's check on the added lines and new files,
    and records the review: a conversation turn with its reasoning and plan, and the report as an
    artifact (`ratchet report <hash>`, or `artifact_get` from an agent). Exit code 1 if an approved
@@ -315,12 +315,22 @@ install's `~/.meko/client.token`.
   a comment containing `nextCursor` passes the pagination check.
 - Which files a rule looks at is also a pattern. In the session above Claude Code put pagination in a
   helper, so `members.js` never mentions `items` and D1's check did not look at it.
-- Agents get the decision log through ranked search. It has been tested with up to 3 decisions.
+- Agents get the decision log through ranked search. In a check on local Meko with generated
+  decisions, the fixed query returned all of 10, 20 and 30 of them
+  ([results/decision-log-scale.json](results/decision-log-scale.json)). Beyond 30 is untested;
+  `ratchet decisions` reads them without search.
 - A decision cannot yet replace an older one. A memory that reuses an id is checked beside the first
-  (so no agent can quietly weaken a rule); retiring a rule means removing it in Meko or in the
+  (so reusing an id cannot weaken a rule); retiring a rule means removing it in Meko or in the
   standards files.
 - A hosted CI runner cannot reach a Meko that runs on your own machine.
-- A standards file edited later needs `ratchet init` again to refresh the rule index.
+- Decisions are read live from Meko. Standards are not, for the reviewer: its rule index is pinned in
+  `.ratchet.json`, so after editing a standards file run `ratchet init` and commit; an old branch or a
+  joined repository keeps the old index until it takes the new file. (The review reads that file from
+  the base commit, so a change cannot swap its own rules.)
+- Only lines with `ratchet-check` are enforced. The demo's ADR and API-convention files have none:
+  agents read them, the reviewer does not.
+- Approval is a team convention, not a lock: an agent connected to Meko could call `memory_promote`
+  itself. Meko's activity log would show who did.
 - The reviewer reads the first 100 approved decisions.
 - Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
 - One demo project, one small model per agent, three runs per set-up.

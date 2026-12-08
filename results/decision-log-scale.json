@@ -1,0 +1,23 @@
+{
+  "project": "tiny-ledger-many-1796690962409",
+  "query": "team decision log",
+  "limit": 20,
+  "at": "2026-12-08T00:49:45.346Z",
+  "runs": [
+    {
+      "approved": 10,
+      "returned": 10,
+      "chunks": 6
+    },
+    {
+      "approved": 20,
+      "returned": 20,
+      "chunks": 9
+    },
+    {
+      "approved": 30,
+      "returned": 30,
+      "chunks": 12
+    }
+  ]
+}

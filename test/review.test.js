@@ -113,6 +113,21 @@ test('an approved memory cannot replace a standard or another agent\'s decision 
   assert.equal(r.rules.filter((x) => x.id.startsWith('D2')).length, 2, 'the same check saved twice counts once');
 });
 
+test('a change cannot point its own review at a different rule index', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'init');
+  const empty = await meko.putArtifact(await meko.conversation('x'), 'rules.json', '[]\n', 'application/json');
+  const cfg = JSON.parse(readFileSync(join(dir, '.ratchet.json'), 'utf8'));
+  writeFileSync(join(dir, '.ratchet.json'), JSON.stringify({ ...cfg, rules_artifact: empty.content_hash }));
+  writeFileSync(join(dir, 'src/lib/a.js'), `export const a = () => console.log(1);\n`);
+  const r = await review(meko, { cwd: dir, title: 'swapped index' });
+  assert.deepEqual(r.blocking.map((v) => v.rule), ['R2']);
+});
+
 test('review works for a project in a folder of a bigger repository', async () => {
   const top = mkdtempSync(join(tmpdir(), 'ratchet-mono-'));
   const dir = join(top, 'services', 'ledger');

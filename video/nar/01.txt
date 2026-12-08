@@ -1,1 +1,1 @@
-Teams that use two coding agents keep two rules files: one for Claude Code, one for Kiro. They start as copies, and then they drift. On our demo team, six of ten rules have drifted. And when you tell one agent, from now on do it this way, that decision stays in one chat.
+Teams on two coding agents often keep two rules files: one for Claude Code, one for Kiro. They start as copies, and then they drift. On our demo team, six of ten rules have drifted. And when you tell one agent, from now on do it this way, that decision stays in one chat.

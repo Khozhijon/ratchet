@@ -2,7 +2,7 @@
 // a rules file. Each finding is cited by the standards file or memory it came from, and the review
 // itself is saved back to Meko as a conversation turn (the decision trace) and an artifact.
 // It is a program, not a model: the same change and datapack always give the same verdict.
-import { changeSince, describeChange } from './git.js';
+import { changeSince, describeChange, git } from './git.js';
 import { appliedRules, checkChange, rulesInText } from './rules.js';
 import { loadConfig } from './init.js';
 
@@ -50,10 +50,22 @@ export async function promotedMemories(meko) {
 
 const cite = (r) => `${r.id} (${r.source?.kind === 'knowledge' ? r.source.id : `${r.source?.kind?.replace('_', ' ')} ${String(r.source?.id).slice(0, 8)}${r.source?.agent ? ' by ' + r.source.agent : ''}`})`;
 
+/**
+ * `.ratchet.json` as it was at the base commit, so the change under review cannot choose its own
+ * rule index. Before the file is first committed, the one on disk is used.
+ */
+export function configAt(cwd, base = 'HEAD') {
+  try {
+    return JSON.parse(git(cwd, 'show', `${base}:./.ratchet.json`));
+  } catch {
+    return loadConfig(cwd);
+  }
+}
+
 export async function review(meko, { cwd, base = 'HEAD', title = 'change', conversationId, change, rulesArtifact, promoted } = {}) {
   change ??= changeSince(cwd, base);
   const conv = conversationId || (await meko.conversation(`review: ${title}`, { kind: 'review', base }));
-  const rules = await loadRules(meko, conv, { rulesArtifact: rulesArtifact ?? loadConfig(cwd)?.rules_artifact, promoted });
+  const rules = await loadRules(meko, conv, { rulesArtifact: rulesArtifact ?? configAt(cwd, base)?.rules_artifact, promoted });
   const bad = [];
   const all = checkChange(rules, change, { onBadRule: (rule, e) => bad.push({ rule, why: e.message }) });
   const applied = appliedRules(rules, change).filter((r) => !bad.some((b) => b.rule.id === r.id));

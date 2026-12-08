@@ -50,13 +50,13 @@ svg text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
 <section class="s"><div class="band"><span class="n">02</span><h2>The problem</h2></div>
 <div class="body cols" style="grid-template-columns:0.8fr 1.2fr;gap:50px">
   <ul style="font-size:31px">
-    <li>Teams that use two coding agents keep two rules files: <code>CLAUDE.md</code> for Claude Code, <code>AGENTS.md</code> / <code>.kiro/steering</code> for Kiro.</li>
-    <li>They start as copies and drift apart.</li>
-    <li>A decision told to one agent (“from now on, do it this way”) stays in that session. The other agent repeats the mistake.</li>
-    <li>The cost: rework rounds, repeated prompts, tokens.</li>
+    <li>Teams on two coding agents often keep two rules files: <code>CLAUDE.md</code> and <code>AGENTS.md</code>.</li>
+    <li>The copies drift apart.</li>
+    <li>A decision told to one agent stays in that session.</li>
+    <li>The other agent repeats the mistake: rework.</li>
   </ul>
   <div>
-    <pre style="font-size:24px;white-space:pre">$ ratchet drift
+    <pre style="font-size:22px;white-space:pre">$ ratchet drift
 Rules files: CLAUDE.md, AGENTS.md
 R1   Money is whole cents           in all
 R2   Log through log()              in all
@@ -105,7 +105,7 @@ R10  kebab-case file names          <span class="bad">missing from AGENTS.md</sp
   <li><b>Learn once.</b> A decision is saved as a memory, a proposal. Reviews warn on it.</li>
   <li><b>Approve.</b> A person approves; the <span class="dec">team decision log</span> is rebuilt.</li>
   <li><b>Decisions first.</b> Each agent fetches the log before it writes code.</li>
-  <li><b>Review.</b> A program checks the diff against <i>every</i> rule and saves a trace.</li>
+  <li><b>Review.</b> A program checks the diff against <i>every</i> machine-checkable rule and saves a trace.</li>
 </ol></div>
 <div class="foot"><span>Ratchet</span><span>04</span></div></section>
 
@@ -139,9 +139,9 @@ Never call console.* outside src/lib/log.js.
 <section class="s"><div class="band"><span class="n">07</span><h2>Blocked, fixed, and remembered in Meko</h2></div>
 <div class="body" style="padding-top:28px">
   <div class="note" style="margin:0 0 10px">A change written with mistakes on purpose. The review’s trace, on Meko’s screen:</div>
-  <img src="img/slide-review.png" style="width:1500px;border:2px solid var(--line);border-radius:12px;display:block">
+  <img src="img/slide-review.png" style="width:1600px;border:2px solid var(--line);border-radius:12px;display:block">
   <div class="note" style="margin:22px 0 10px">Kiro read the report from Meko, fixed it and logged its own turn. The next review passed.</div>
-  <img src="img/slide-kiro.png" style="width:1500px;border:2px solid var(--line);border-radius:12px;display:block">
+  <img src="img/slide-kiro.png" style="width:1600px;border:2px solid var(--line);border-radius:12px;display:block">
 </div>
 <div class="foot"><span>Meko’s local web UI, 7 Dec 2026</span><span>07</span></div></section>
 
@@ -203,7 +203,7 @@ Never call console.* outside src/lib/log.js.
 <div class="body"><ul class="big">
   <li>Zero runtime dependencies, Node 22, MIT license. 25 tests against an in-memory Meko stand-in.</li>
   <li><code>ratchet review</code> exits 1 on a broken approved rule: a pre-push hook is included.</li>
-  <li>A second repository joins the same memory by copying one file; the decision blocks there too.</li>
+  <li>Another repository can join by copying one file; in a staged one, the decision blocked too.</li>
   <li>$0 on local Meko.</li>
   <li>Try the reviewer in the browser: khozhijon.github.io/ratchet</li>
   <li>Next: a fresh benchmark on new tasks against a shared rules file, Meko Cloud, PR comments.</li>

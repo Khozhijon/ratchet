@@ -101,7 +101,7 @@ _None._
 <div class="step"><b>1 · Codify</b><code>ratchet init</code> uploads standards and ADRs into one datapack and gives each agent a short pointer, not a copy.</div>
 <div class="step"><b>2 · Learn once</b>A decision stated in one agent's session is saved with <code>memory_add</code>; reviews warn on it. A person approves it, <code>memory_promote</code> shares it, and the team decision log is rebuilt.</div>
 <div class="step"><b>3 · Decisions first</b>Every agent fetches the decision log with one fixed <code>context_search</code>, then searches for the standards its files need.</div>
-<div class="step"><b>4 · Review</b><code>ratchet review</code> reads every rule from the datapack (no ranking, no model), checks the diff, saves a decision trace and the report.</div>
+<div class="step"><b>4 · Review</b><code>ratchet review</code> reads every machine-checkable rule from the datapack (no ranking, no model), checks the diff, saves a decision trace and the report.</div>
 </div>
 
 <h2>The problem: copied rules drift</h2>

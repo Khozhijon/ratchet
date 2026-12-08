@@ -164,7 +164,15 @@ def fix():
     c.line(CYAN + "● meko conversation_add_message" + OFF + DIM + "  (its own turn: reasoning and plan)" + OFF, 2.0)
     c.line("", 0.5)
     c.typed("ratchet review --base feature/expenses-parallel --title 'recent expenses, after the fix'")
-    c.line(BOLD + GREEN + "APPROVED" + OFF + " · 3 files · 11 rules from Meko · no model tokens", 3.5)
+    c.line(BOLD + GREEN + "APPROVED" + OFF + " · 3 files · 11 rules from Meko · no model tokens", 2.0)
+    c.line("", 0.5)
+    c.line(DIM + "# What the pattern check cannot see: D1 says the cursor is the last item seen." + OFF, 1.0)
+    c.typed("grep -A3 'Determine nextCursor' src/routes/recent-expenses.js")
+    fixed = saved("fixed.route.js").split("\n")
+    at = next(i for i, l in enumerate(fixed) if "Determine nextCursor" in l)
+    for l in fixed[at:at + 4]:
+        c.line(PURPLE + l + OFF if "endIndex - 1].id" in l else l, 0.2)
+    c.line("", 3.5)
     c.save("r3.cast")
 
 
