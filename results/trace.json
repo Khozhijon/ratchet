@@ -23,8 +23,21 @@
     },
     {
       "who": "Review → trace in Meko",
-      "what": "APPROVED against all 11 rules, D1 now among the blocking ones. The review is saved with its reasoning, plan and report.",
-      "detail": "why: Checked 11 rules (11 approved, 0 proposed). Broken: none. Report artifact: 7b88193961ca…"
+      "what": "APPROVED, D1 now among the blocking rules. The review is saved with its reasoning, plan and report."
+    },
+    {
+      "who": "A change with mistakes (written on purpose, to show a block)",
+      "what": "A new list endpoint without pagination, with console.log and no test. ratchet review: CHANGES REQUESTED. D1, R2, R7.",
+      "detail": "D1  from the decision Claude Code saved\nR2  from 01-coding-standards.md\nR7  from 01-coding-standards.md"
+    },
+    {
+      "who": "Kiro CLI reads the report from Meko",
+      "what": "artifact_get with the report’s hash, then the decision log; it fixed the file, added the test and logged its own turn. The next review: APPROVED.",
+      "detail": "meko artifact_get 0af0f20619a6…\nmeko context_search \"team decision log\"\n... edits, npm test: 17 of 17\nmeko conversation_add_message"
+    },
+    {
+      "who": "What a pattern check missed",
+      "what": "Kiro’s cursor is the id of the next item, not of the last item seen as D1 says. The check only looks for nextCursor, so a person still reads the change."
     }
   ]
 }

@@ -1,7 +1,7 @@
 // Builds the static demo page (site/index.html) from a benchmark result and the drift report.
 // No framework: one HTML file with the data inlined, so GitHub Pages can serve it as is.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
 
 const SAMPLE = `import { send } from '../lib/send.js';
 import { store } from '../lib/store.js';
@@ -18,9 +18,14 @@ export const routes = [
 ];
 `;
 
+const CAPTIONS = {
+  'meko-review.png': 'A blocked review: the decision trace names the rules that applied, the broken ones and where each came from.',
+  'meko-kiro.png': 'Kiro CLI’s own turn about the fix, with its reasoning and plan.',
+};
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function buildSite({ report, drift, trace, outDir, rules = [], rulesSource }) {
+export function buildSite({ report, drift, trace, outDir, rules = [], rulesSource, review = '', shots = [] }) {
   mkdirSync(outDir, { recursive: true });
   const arms = report.arms;
   const best = (k, better = 'lower') => {
@@ -35,7 +40,7 @@ export function buildSite({ report, drift, trace, outDir, rules = [], rulesSourc
 <div class="scroll"><table><thead><tr><th>Task</th><th>Agent</th><th>Broken on first try (times, of ${a.totals.runs} runs)</th><th>Rework rounds</th><th>Agent calls to Meko</th></tr></thead><tbody>${a.tasks
     .map((t) => `<tr><td>${esc(t.task)} ${esc(t.title)}</td><td>${esc(t.agent)}</td><td>${Object.keys(t.broken).length ? Object.entries(t.broken).map(([r, c]) => `<span class="rule ${r.startsWith('D') ? 'dec' : ''}">${esc(r)}×${c}</span>`).join(' ') : '<span class="ok">clean</span>'}</td><td>${t.rework}</td><td>${t.mekoCalls}</td></tr>`)
     .join('')}</tbody></table></div>`;
-  const driftRows = (drift?.rows || []).map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.title)}</td>${drift.files.map((f) => `<td>${r.in.includes(f) ? '✓' : '<span class="miss">missing</span>'}</td>`).join('')}</tr>`).join('');
+  const driftRows = (drift?.rows || []).map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.title)}</td>${drift.files.map((f) => `<td>${!r.in.includes(f) ? '<span class="miss">missing</span>' : r.conflicting ? '<span class="miss">differs</span>' : '✓'}</td>`).join('')}</tr>`).join('');
   const traceHtml = (trace?.steps || []).map((s) => `<li><div class="who">${esc(s.who)}</div><div class="what">${esc(s.what)}</div>${s.detail ? `<pre>${esc(s.detail)}</pre>` : ''}</li>`).join('');
   const rulesJson = JSON.stringify(rules).replace(/</g, '\\u003c');
 
@@ -64,6 +69,8 @@ textarea:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var
 .verdict{font-weight:700;border:1px solid currentColor;border-radius:10px;padding:10px 14px;margin-top:19px}.verdict.good{color:var(--good)}.verdict.bad{color:var(--bad)}
 .findings{list-style:none;padding:0;margin:10px 0;font-size:14px}.findings li{border-bottom:1px solid var(--line);padding:8px 0}.findings div{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
+figure{margin:18px 0}figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
 footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 @media (max-width:700px){.flow{grid-template-columns:1fr 1fr}h1{font-size:30px}.try{grid-template-columns:minmax(0,1fr)}.verdict{margin-top:0}}
 </style></head><body><main>
@@ -85,6 +92,12 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 <p>${esc(trace?.intro || '')}</p>
 <ol class="trace">${traceHtml}</ol>
 
+<h2>What the team's memory holds</h2>
+<p>Both agents and the reviewer write to one Meko datapack. These are from the session above, in Meko's own web UI.</p>
+${shots.map((p) => `<figure><a href="img/${basename(p)}"><img loading="lazy" src="img/${basename(p)}" alt="${esc(CAPTIONS[basename(p)] || '')}"></a><figcaption>${esc(CAPTIONS[basename(p)] || '')}</figcaption></figure>`).join('')}
+${trace?.decision ? `<details><summary>The team decision log entry, as Claude Code saved it</summary><pre>${esc(trace.decision)}</pre></details>` : ''}
+${review ? `<details><summary>The blocked review report, as saved in Meko (an artifact)</summary><pre>${esc(review)}</pre></details>` : ''}
+
 <h2>Does the other agent follow it? The benchmark</h2>
 ${legend}
 <div class="tiles">
@@ -94,12 +107,12 @@ ${tile('Tasks clean on the first try (of 18)', 'tasksCleanFirstTime', 'higher')}
 ${tile('Claude Code input tokens (M)', 'inputTokens', 'lower', (v) => (v / 1e6).toFixed(2))}
 ${tile('Kiro credits', 'credits')}
 </div>
-<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. One rules file shared in git by both tools was not measured. The reviewer has changed since these runs; they were not repeated. Every run is in the repo.</p>
+<p class="note">Three runs per set-up. The silo vs Ratchet 0.1 comparison was written down before it ran (nobody else timestamped it), and its answer was no. Ratchet 0.2 was designed after that result and run on the same tasks, so it is an exploratory follow-up. The benchmark script saved the decisions itself. One rules file shared in git by both tools was not measured. The code has changed since these runs; they were not repeated. Every run is in the repo.</p>
 
 <h2>How it works</h2>
 <div class="flow">
 <div class="step"><b>1 · Codify</b><code>ratchet init</code> uploads standards and ADRs into one datapack and gives each agent a short pointer, not a copy.</div>
-<div class="step"><b>2 · Learn once</b>A decision stated in one agent's session is saved with <code>memory_add</code>. A person approves it, <code>memory_promote</code> shares it, and the team decision log is rebuilt.</div>
+<div class="step"><b>2 · Learn once</b>A decision stated in one agent's session is saved with <code>memory_add</code>; reviews warn on it. A person approves it, <code>memory_promote</code> shares it, and the team decision log is rebuilt.</div>
 <div class="step"><b>3 · Decisions first</b>Every agent fetches the decision log with one fixed <code>context_search</code>, then searches for the standards its files need.</div>
 <div class="step"><b>4 · Review</b><code>ratchet review</code> reads every rule from the datapack (no ranking, no model), checks the diff, saves a decision trace and the report.</div>
 </div>
@@ -109,9 +122,9 @@ ${tile('Kiro credits', 'credits')}
 <div class="scroll"><table><thead><tr><th>Rule</th><th></th>${(drift?.files || []).map((f) => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>${driftRows}</tbody></table></div>
 
 <h2>Before vs after, task by task</h2>
-<p>Six features on <code>tiny-ledger</code>, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the tech lead states a new decision to the agent that just worked: D1 list endpoints paginate, D2 deletes are soft, D3 route modules export <code>docs</code>. No file shows a decision yet and no prompt mentions one. The prompts, the models (${esc(report.models?.claude)} in Claude Code, ${esc(report.models?.kiro)} in Kiro CLI) and the reviewer are the same in every set-up. The scorer holds every rule and decision stated so far and never asks Meko.</p>
+<p>Six features on <code>tiny-ledger</code>, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the tech lead states a new decision to the agent that just worked: D1 list endpoints paginate, D2 deletes are soft, D3 route modules export <code>docs</code>. No file shows a decision yet and no prompt mentions one. The prompts, the models (${esc(report.models?.claude)} in Claude Code, ${esc(report.models?.kiro)} in Kiro CLI) are the same in every set-up. The scorer holds every rule and decision stated so far, never asks Meko, and its findings are what goes back for rework. In the rules-file set-up nothing carries a decision to the other agent.</p>
 ${arms.map(table).join('')}
-<h3>Why 0.1 failed</h3><p>The agents searched Meko, but with generic queries. Meko returns the few chunks above its relevance cutoff, and for such queries those were always standards, never a decision added later. Ratchet 0.2 adds one fixed query for a decision log that Meko rebuilds on every approval.</p>
+<h3>Why 0.1 failed</h3><p>The agents called Meko, but the searches we can read (Claude Code’s) were generic. Meko returns the few chunks above its relevance cutoff, and for such queries those were always standards, never a decision added later. Ratchet 0.2 adds one fixed query for a decision log that Meko rebuilds on every approval.</p>
 
 <footer>Ratchet is open source. Built for ContextCon: Remember Everything (Yugabyte, Challenge 1: One Memory, Every Coding Agent). Lead developer: Khozhijon, who directed an AI pair-programmer (Claude Code). Benchmark runs of ${esc(report.at)}.</footer>
 </main>
@@ -141,6 +154,8 @@ hasTest.addEventListener('change', run);
 run();
 </script></body></html>`;
   writeFileSync(join(outDir, 'index.html'), html);
+  if (shots.length) mkdirSync(join(outDir, 'img'), { recursive: true });
+  for (const p of shots) copyFileSync(p, join(outDir, 'img', basename(p)));
   copyFileSync(new URL('./rules.js', import.meta.url), join(outDir, 'rules.js'));
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
   return join(outDir, 'index.html');

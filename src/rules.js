@@ -51,43 +51,76 @@ const escape = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 
 const matches = (globs, path) => [].concat(globs || []).some((g) => globToRegExp(g).test(path));
 
+/** Does this rule look at this changed file? */
+function looksAt(rule, f) {
+  if (!f.content && !f.added.length) return false; // deleted
+  if (!matches(rule.files || '**', f.path) || matches(rule.exclude, f.path)) return false;
+  if (rule.when && !(f.content != null && new RegExp(rule.when, 'm').test(f.content))) return false;
+  if (rule.forbid || rule.require) return true;
+  return Boolean((rule.name || rule.sibling) && f.isNew);
+}
+
+/** The rules a change was held to: those whose check looked at one of its files. */
+export function appliedRules(rules, change) {
+  return dedupeRules(rules).filter((rule) => {
+    try {
+      return change.files.some((f) => looksAt(rule, f));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * Check a change against rules.
  * @param {Array} rules rules from rulesInText
  * @param {{files: Array<{path:string, added:Array<{line:number,text:string}>, isNew:boolean, content:string|null}>, exists:(p:string)=>boolean}} change
+ * @param {{onBadRule?:(rule:object, error:Error)=>void}} [opts] a rule whose pattern cannot be compiled
+ *   is skipped and reported here: rules are written by people and agents, and one typo must not stop
+ *   every review.
  * @returns {Array<{rule:string,title:string,path:string,line:number|null,message:string,source:object}>}
  */
-export function checkChange(rules, change) {
+export function checkChange(rules, change, { onBadRule } = {}) {
   const violations = [];
   for (const rule of dedupeRules(rules)) {
-    for (const f of change.files) {
-      if (!f.content && !f.added.length) continue; // deleted
-      if (!matches(rule.files || '**', f.path) || matches(rule.exclude, f.path)) continue;
-      if (rule.when && !(f.content != null && new RegExp(rule.when, 'm').test(f.content))) continue;
-      const v = (line, message) =>
-        violations.push({ rule: rule.id, title: rule.title || '', path: f.path, line, message, source: rule.source || {} });
-      if (rule.forbid) {
-        // One violation per rule and file, citing every line, so counts mean "rules broken".
-        const re = new RegExp(rule.forbid);
-        const lines = f.added.filter((a) => re.test(a.text)).map((a) => a.line);
-        if (lines.length) {
-          v(lines[0], rule.message || `matches forbidden pattern /${rule.forbid}/` + (lines.length > 1 ? ` (lines ${lines.join(', ')})` : ''));
-        }
-      }
-      if (rule.require && f.content != null && (f.isNew || f.added.length)) {
-        if (!new RegExp(rule.require, 'm').test(f.content)) v(null, rule.message || `must contain /${rule.require}/`);
-      }
-      if (rule.name && f.isNew) {
-        const base = f.path.split('/').pop();
-        if (!new RegExp(rule.name).test(base)) v(null, rule.message || `file name must match /${rule.name}/`);
-      }
-      if (rule.sibling && f.isNew) {
-        const want = siblingPath(rule.sibling, f.path);
-        if (want && !change.exists(want)) v(null, rule.message || `needs ${want}`);
-      }
+    try {
+      violations.push(...checkRule(rule, change));
+    } catch (e) {
+      onBadRule?.(rule, e);
     }
   }
   return violations;
+}
+
+function checkRule(rule, change) {
+  // Compile first, so a bad pattern is reported even when no file happens to reach it.
+  for (const k of ['forbid', 'require', 'when', 'name']) if (rule[k]) new RegExp(rule[k]);
+  const out = [];
+  for (const f of change.files) {
+    if (!looksAt(rule, f)) continue;
+    const v = (line, message) =>
+      out.push({ rule: rule.id, title: rule.title || '', path: f.path, line, message, source: rule.source || {} });
+    if (rule.forbid) {
+      // One violation per rule and file, citing every line, so counts mean "rules broken".
+      const re = new RegExp(rule.forbid);
+      const lines = f.added.filter((a) => re.test(a.text)).map((a) => a.line);
+      if (lines.length) {
+        v(lines[0], rule.message || `matches forbidden pattern /${rule.forbid}/` + (lines.length > 1 ? ` (lines ${lines.join(', ')})` : ''));
+      }
+    }
+    if (rule.require && f.content != null && (f.isNew || f.added.length)) {
+      if (!new RegExp(rule.require, 'm').test(f.content)) v(null, rule.message || `must contain /${rule.require}/`);
+    }
+    if (rule.name && f.isNew) {
+      const base = f.path.split('/').pop();
+      if (!new RegExp(rule.name).test(base)) v(null, rule.message || `file name must match /${rule.name}/`);
+    }
+    if (rule.sibling && f.isNew) {
+      const want = siblingPath(rule.sibling, f.path);
+      if (want && !change.exists(want)) v(null, rule.message || `needs ${want}`);
+    }
+  }
+  return out;
 }
 
 /** `test/routes/{name}.test.js` for src/routes/members.js is test/routes/members.test.js. */

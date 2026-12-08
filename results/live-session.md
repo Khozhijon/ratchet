@@ -167,6 +167,9 @@ Closing message:
 
 ## Reviews (`ratchet review`)
 
+The trace below was made with the review code of that moment. Later the review was changed to record
+which rules applied to the files; section 4 shows that form.
+
 | Branch | Verdict | Rules read from Meko |
 |---|---|---|
 | members (before approval) | APPROVED | 10 standards, 1 proposal (D1) |
@@ -188,3 +191,68 @@ review: Expenses, parallel branch (ratchet:tiny-ledger-live-202612072303)
   meko memory_get_all 0ms 
   meko artifact_put 1ms
 ```
+
+## 4. A blocked review, read back by the other agent (same day)
+
+To show what happens when a review fails, a small change **written with mistakes on purpose** (not by
+an agent) was added on a new branch: `GET /expenses/recent` that returns `{ items }`, calls
+`console.log` and has no test. `ratchet review`:
+
+```
+# Ratchet review: recent expenses
+
+**CHANGES REQUESTED** · 2 files · 11 rules from Meko (10 standards, 1 approved decisions, 0 proposals) · no model tokens
+
+## Blocking
+- **D1** (Lists paginate with limit and cursor) `src/routes/recent-expenses.js` must contain /nextCursor/ — from promoted_memory 048ee79e
+- **R2** (Log through log()) `src/routes/recent-expenses.js:8` matches forbidden pattern /console\.(log|info|warn|error|debug)\(/ — from 01-coding-standards.md
+- **R7** (Every route module has a test) `src/routes/recent-expenses.js` needs test/routes/recent-expenses.test.js — from 01-coding-standards.md
+
+## Warnings (proposed decisions, not yet approved)
+_None._
+
+## Applied to this change
+- broken: D1 (promoted memory 048ee79e by claude_code:tiny-ledger-live-202612072303) Lists paginate with limit and cursor
+- passed: R1 (01-coding-standards.md) Money is whole cents
+- broken: R2 (01-coding-standards.md) Log through log()
+- passed: R3 (01-coding-standards.md) Throw AppError
+- passed: R5 (01-coding-standards.md) Named exports only
+- passed: R6 (01-coding-standards.md) Time comes from now()
+- broken: R7 (01-coding-standards.md) Every route module has a test
+- passed: R9 (01-coding-standards.md) Handlers answer with send()
+- passed: R10 (01-coding-standards.md) kebab-case file names
+```
+
+Its trace, saved in Meko (`ratchet trace`):
+
+```
+review: recent expenses (ratchet:tiny-ledger-live-202612072303)
+
+> Review "recent expenses" against the team's datapack.
+< CHANGES REQUESTED: 3 blocking, 0 warnings.
+  why: Read 11 rules (11 approved, 0 proposed). Applied to these files: D1 (promoted memory 048ee79e by claude_code:tiny-ledger-live-202612072303), R1 (01-coding-standards.md), R2 (01-coding-standards.md), R3 (01-coding-standards.md), R5 (01-coding-standards.md), R6 (01-coding-standards.md), R7 (01-coding-standards.md), R9 (01-coding-standards.md), R10 (01-coding-standards.md). Broken: D1 (promoted memory 048ee79e by claude_code:tiny-ledger-live-202612072303), R2 (01-coding-standards.md), R7 (01-coding-standards.md). Report artifact: 0af0f20619a6852286a2b43b43c020b8a81ab09667a9a4a18fcbfb354db1775d
+  - Read every rule from the datapack: the rule index artifact, promoted memories, proposals.
+  - Run each rule's machine check on the added lines and new files.
+  - Save the report as an artifact and this turn as the decision trace.
+  meko artifact_get 1ms
+  meko memory_get_all 0ms
+  meko artifact_put 3ms
+```
+
+Then Kiro CLI got one prompt: the review requested changes, the report is in the datapack, read it
+with `artifact_get` and this content hash. 71 s, 0.77 Kiro credits. From its event stream:
+
+```
+meko artifact_get 0af0f20619a6… → the report above
+meko context_search team decision log
+reads, edits src/routes/recent-expenses.js, writes test/routes/recent-expenses.test.js, npm test
+meko conversation_add_message  (its own turn, with reasoning and plan)
+```
+
+`npm test` passed (17 of 17) and the next review answered **APPROVED**, with D1, R2 and R7 passed.
+
+**What the review did not see.** D1 says the cursor is the id of the last item seen. Kiro's fix uses
+the id of the *next* item instead, so a client that follows D1 gets one item twice. The check only
+looks for `nextCursor`. Also, in step 1 Claude Code put pagination in a helper, so `members.js`
+never mentions `items` and D1's check did not look at that file at all. Pattern checks catch what
+they are written to catch; a person still reads the change.

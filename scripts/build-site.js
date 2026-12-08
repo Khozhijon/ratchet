@@ -22,5 +22,17 @@ const standards = join(root, 'demo/tiny-ledger/standards');
 const rules = readdirSync(standards).filter((f) => f.endsWith('.md')).sort()
   .flatMap((f) => rulesInText(readFileSync(join(standards, f), 'utf8'), { kind: 'knowledge', id: f }));
 rules.push(...rulesInText(trace.decision || '', { kind: 'memory', id: 'the decision Claude Code saved in the session below' }));
+// A finding on the page explains the rule in its own words instead of showing the pattern.
+const prose = {};
+for (const f of readdirSync(standards).filter((x) => x.endsWith('.md'))) {
+  for (const section of readFileSync(join(standards, f), 'utf8').split(/^(?=### )/m)) {
+    const m = /^### +([A-Z]+\d+)\b.*\n([\s\S]*?)\nratchet-check:/.exec(section);
+    if (m) prose[m[1]] = m[2];
+  }
+}
+prose.D1 = (trace.decision || '').split('\nratchet-check:')[0].replace(/^D1: /, '');
+for (const r of rules) if (prose[r.id]) r.message = prose[r.id].replace(/`/g, '').replace(/\s+/g, ' ').trim();
 const rulesSource = `${rules.length} rules: the demo project's standards` + (trace.decision ? ' and decision D1 as Claude Code saved it in the session below.' : '.');
-console.log(buildSite({ report, drift: drift(d), trace, rules, rulesSource, outDir: join(root, 'site') }));
+const review = readFileSync(join(root, 'results/review-blocked.md'), 'utf8');
+const shots = ['meko-review.png', 'meko-kiro.png'].map((f) => join(root, 'notes/img', f));
+console.log(buildSite({ report, drift: drift(d), trace, rules, rulesSource, review, shots, outDir: join(root, 'site') }));

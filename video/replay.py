@@ -62,7 +62,7 @@ def claude():
     c = Cast()
     p = meta("claude")["prompt"]
     ask, decision = p.split("\n\n")
-    c.line(DIM + "# Replay of a real run, 7 Dec 2026: abridged, waiting cut. Claude Code (haiku)." + OFF, 1.2)
+    c.line(DIM + "# Replay of a real run, 7 Dec 2026: abridged, waiting cut, output retyped. Claude Code." + OFF, 1.2)
     c.line()
     c.wrap(ask.replace("`", ""), BOLD + "tech lead> " + OFF, "           ", wait=0.5)
     c.wrap(decision.replace("`", ""), BOLD + "tech lead> " + OFF, "           ", PURPLE, wait=0.6)
@@ -107,7 +107,7 @@ def _tool_input(label, tool):
 def kiro():
     c = Cast()
     m = meta("kiro-parallel")
-    c.line(DIM + "# Replay of a real run, 7 Dec 2026: abridged, waiting cut. Kiro CLI (claude-haiku-4.5)." + OFF, 0.6)
+    c.line(DIM + "# Replay of a real run, 7 Dec 2026: abridged, waiting cut, output retyped. Kiro CLI." + OFF, 0.6)
     c.line(DIM + "# This branch was cut before the members merge: no file here mentions D1." + OFF, 1.5)
     c.line()
     c.wrap(m["prompt"].replace("`", ""), BOLD + "you> " + OFF, "     ", wait=0.5)
@@ -135,5 +135,39 @@ def kiro():
     c.save("r2.cast")
 
 
+def fix():
+    """The blocked review and Kiro's fix: review lines are the saved output of those runs."""
+    c = Cast()
+    saved = lambda n: open(os.path.join(B, "loop", n)).read()
+    c.line(DIM + "# A change written with mistakes on purpose; real reviews and a real Kiro CLI fix, abridged." + OFF, 1.2)
+    bad = subprocess.run(["git", "-C", APP, "show", "feature/recent-expenses:src/routes/recent-expenses.js"],
+                         capture_output=True, text=True, check=True).stdout.split("\n")
+    c.typed("cat src/routes/recent-expenses.js")
+    for l in bad:
+        if l.strip():
+            c.line((PURPLE + l + OFF if "console" in l or "items })" in l else l), 0.12)
+    c.line("", 2.0)
+    c.typed("ratchet review --base feature/expenses-parallel --title 'recent expenses'")
+    rep = saved("blocked.report.txt").split("\n")
+    c.line(BOLD + "\x1b[31mCHANGES REQUESTED" + OFF + " · 2 files · 11 rules from Meko · no model tokens", 0.6)
+    for l in [x for x in rep if x.startswith("- **")]:
+        c.wrap(re.sub(r"[*`]", "", l[2:]), "  ", "      ", wait=0.5)
+    c.line("", 3.0)
+    h = re.search(r"Report artifact: ([0-9a-f]{12})", saved("blocked.trace.txt")).group(1)
+    c.wrap("The review of your branch requested changes. Read its report from Meko with artifact_get (%s...) and fix it." % h,
+           BOLD + "you> " + OFF, "     ", wait=0.5)
+    c.line(CYAN + "● meko artifact_get" + OFF + " " + h + "...  " + DIM + "(the report above)" + OFF, 1.2)
+    c.line(CYAN + "● meko context_search" + OFF + ' "team decision log"', 1.0)
+    c.line("● Replace in File src/routes/recent-expenses.js", 0.7)
+    c.line("● Write File test/routes/recent-expenses.test.js", 0.7)
+    c.line("● Run Command npm test   " + DIM + "17 of 17 pass" + OFF, 0.9)
+    c.line(CYAN + "● meko conversation_add_message" + OFF + DIM + "  (its own turn: reasoning and plan)" + OFF, 2.0)
+    c.line("", 0.5)
+    c.typed("ratchet review --base feature/expenses-parallel --title 'recent expenses, after the fix'")
+    c.line(BOLD + GREEN + "APPROVED" + OFF + " · 3 files · 11 rules from Meko · no model tokens", 3.5)
+    c.save("r3.cast")
+
+
 claude()
 kiro()
+fix()

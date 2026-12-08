@@ -1,1 +1,1 @@
-Setup is one command. Ratchet init creates a Meko datapack for the project, and uploads the style guide, the architecture decisions and the A P I conventions. Each agent gets a short pointer file instead of a rulebook. Nothing is copied, so nothing can drift.
+Setup is one command. Ratchet init creates a Meko datapack for the project and uploads the style guide, the architecture decisions and the A P I conventions. Each agent gets a short pointer file instead of a rulebook.

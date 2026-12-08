@@ -3,7 +3,7 @@
 // itself is saved back to Meko as a conversation turn (the decision trace) and an artifact.
 // It is a program, not a model: the same change and datapack always give the same verdict.
 import { changeSince, describeChange } from './git.js';
-import { checkChange, rulesInText } from './rules.js';
+import { appliedRules, checkChange, rulesInText } from './rules.js';
 import { loadConfig } from './init.js';
 
 /**
@@ -11,6 +11,7 @@ import { loadConfig } from './init.js';
  *   standards  the rule index artifact written by `ratchet init` (artifact_get)
  *   decisions  memories a person promoted (approved: they block)
  *   proposals  memories not yet approved (they only warn)
+ * A proposal that reuses the id of a rule already there is not checked; it is listed in `.shadowed`.
  */
 export async function loadRules(meko, conversationId, { rulesArtifact, promoted } = {}) {
   if (!rulesArtifact) throw new Error('no rule index in .ratchet.json: run `ratchet init` again');
@@ -21,15 +22,18 @@ export async function loadRules(meko, conversationId, { rulesArtifact, promoted 
   const byId = new Map(index.map((r) => [r.id, { ...r, status: 'approved' }]));
   const approvedIds = new Set(approved.map((m) => m.id));
   const oldestFirst = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
+  const shadowed = [];
   for (const m of all.filter((m) => !approvedIds.has(m.id)).sort(oldestFirst)) {
     for (const r of rulesInText(m.data ?? m.memory, { kind: 'memory', id: m.id, agent: m.agent_id })) {
       if (!byId.has(r.id)) byId.set(r.id, { ...r, status: 'proposed' });
+      else shadowed.push(r);
     }
   }
   for (const m of [...approved].sort(oldestFirst)) {
     for (const r of rulesInText(m.data, { kind: 'promoted_memory', id: m.id, agent: m.agent_id })) byId.set(r.id, { ...r, status: 'approved' });
   }
-  return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+  const rules = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+  return Object.assign(rules, { shadowed });
 }
 
 export async function promotedMemories(meko) {
@@ -43,12 +47,18 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
   change ??= changeSince(cwd, base);
   const conv = conversationId || (await meko.conversation(`review: ${title}`, { kind: 'review', base }));
   const rules = await loadRules(meko, conv, { rulesArtifact: rulesArtifact ?? loadConfig(cwd)?.rules_artifact, promoted });
-  const all = checkChange(rules, change);
+  const bad = [];
+  const all = checkChange(rules, change, { onBadRule: (rule, e) => bad.push({ rule, why: e.message }) });
+  const applied = appliedRules(rules, change).filter((r) => !bad.some((b) => b.rule.id === r.id));
+  const skipped = [
+    ...bad.map((b) => `${cite(b.rule)}: its pattern is not valid (${b.why})`),
+    ...rules.shadowed.map((r) => `${cite(r)}: proposed under an id that is already in use`),
+  ];
   const status = new Map(rules.map((r) => [r.id, r.status]));
   const blocking = all.filter((v) => status.get(v.rule) !== 'proposed');
   const warnings = all.filter((v) => status.get(v.rule) === 'proposed');
   const verdict = blocking.length ? 'CHANGES REQUESTED' : 'APPROVED';
-  const report = renderReport({ title, verdict, change, rules, blocking, warnings });
+  const report = renderReport({ title, verdict, change, rules, applied, blocking, warnings, skipped });
 
   const art = await meko.putArtifact(conv, `review-${slug(title)}.md`, report);
   const used = [...new Set(all.map((v) => v.rule))].map((id) => cite(rules.find((r) => r.id === id)));
@@ -56,8 +66,10 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
     input: `Review "${title}" against the team's datapack.\n${change.stat || describeChange(change)}`.slice(0, 4000),
     output: `${verdict}: ${blocking.length} blocking, ${warnings.length} warnings.\n` +
       blocking.map((v) => `- ${v.rule} ${v.path}${v.line ? ':' + v.line : ''} ${v.message}`).join('\n'),
-    reasoning: `Checked ${rules.length} rules (${rules.filter((r) => r.status === 'approved').length} approved, ` +
-      `${rules.filter((r) => r.status === 'proposed').length} proposed). Broken: ${used.join(', ') || 'none'}. ` +
+    reasoning: `Read ${rules.length} rules (${rules.filter((r) => r.status === 'approved').length} approved, ` +
+      `${rules.filter((r) => r.status === 'proposed').length} proposed). Applied to these files: ` +
+      `${applied.map(cite).join(', ') || 'none'}. Broken: ${used.join(', ') || 'none'}. ` +
+      (skipped.length ? `Not checked: ${skipped.join('; ')}. ` : '') +
       `Report artifact: ${art.content_hash}`,
     plan: [
       'Read every rule from the datapack: the rule index artifact, promoted memories, proposals.',
@@ -67,7 +79,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
     metadata: {
       kind: 'review',
       verdict,
-      rules_used: rules.map((r) => ({ id: r.id, status: r.status, from: r.source?.kind, ref: r.source?.memory_id || r.source?.id })),
+      rules_used: applied.map((r) => ({ id: r.id, status: r.status, from: r.source?.kind, ref: r.source?.memory_id || r.source?.id })),
       violations: blocking.map(({ rule, path, line }) => ({ rule, path, line })),
       warnings: warnings.map(({ rule, path, line }) => ({ rule, path, line })),
       artifact: art.content_hash,
@@ -76,7 +88,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
   return { verdict, blocking, warnings, rules, report, conversationId: conv, artifact: art };
 }
 
-export function renderReport({ title, verdict, change, rules, blocking, warnings }) {
+export function renderReport({ title, verdict, change, rules, applied = [], blocking, warnings, skipped = [] }) {
   const line = (v) => `- **${v.rule}** ${v.title ? '(' + v.title + ') ' : ''}\`${v.path}${v.line ? ':' + v.line : ''}\` ${v.message} — from ${v.source?.kind === 'knowledge' ? v.source.id : `${v.source?.kind || '?'} ${String(v.source?.id || '').slice(0, 8)}`}`;
   const count = (k) => rules.filter((r) => r.source?.kind === k).length;
   return [
@@ -90,6 +102,10 @@ export function renderReport({ title, verdict, change, rules, blocking, warnings
     '## Warnings (proposed decisions, not yet approved)',
     warnings.length ? warnings.map(line).join('\n') : '_None._',
     '',
+    '## Applied to this change',
+    applied.map((r) => `- ${[...blocking, ...warnings].some((v) => v.rule === r.id) ? 'broken' : 'passed'}: ${cite(r)}${r.title ? ' ' + r.title : ''}`).join('\n') || '_No rule looks at these files._',
+    '',
+    ...(skipped.length ? ['## Not checked', ...skipped.map((s) => `- ${s}`), ''] : []),
   ].join('\n');
 }
 

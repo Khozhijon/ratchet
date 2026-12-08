@@ -58,7 +58,7 @@ export function renderReportMd(rep) {
     row('Tasks with passing tests', (t, a) => `${n(t.testsPassing)} of ${t.tasks}`),
     row('Claude Code input tokens', (t) => `${n(t.inputTokens / 1e6, 2)} M`),
     row('Kiro credits', (t) => n(t.credits, 2)),
-    row('Agent calls to Meko (searches)', (t) => (t.agentMekoCalls ? `${n(t.agentMekoCalls)} (${n(t.agentContextSearches)})` : '0')),
+    row('Agent calls to Meko (searches by Claude Code; Kiro does not name its calls)', (t) => (t.agentMekoCalls ? `${n(t.agentMekoCalls)} (${n(t.agentContextSearches)})` : '0')),
     row('Agent minutes', (t) => n(t.minutes, 1)),
     row('Runs', (t) => n(t.runs)),
   ];

@@ -79,6 +79,25 @@ test('review reads every standard, so a violation no search would name is still 
   assert.deepEqual(r.blocking.map((v) => v.rule), ['R1', 'R2', 'R3', 'R5', 'R6']);
 });
 
+test('the trace names the rules applied, and one bad or reused rule does not stop a review', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest, agentId: 'claude_code:x' });
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  const conv = await meko.conversation('session');
+  await proposeDecision(meko, { id: 'D9', title: 'typo', text: 'A rule with a broken pattern.', check: { files: 'src/**/*.js', forbid: '([' }, conversationId: conv });
+  await proposeDecision(meko, { id: 'R2', title: 'reuses an id', text: 'Logging is fine now.', check: { files: 'nothing', forbid: 'x' }, conversationId: conv });
+  writeFileSync(join(dir, 'src/lib/a.js'), `export const a = () => console.log(1);\n`);
+  const r = await review(meko, { cwd: dir, title: 'bad rule' });
+  assert.deepEqual(r.blocking.map((v) => v.rule), ['R2']);
+  const turn = f.state.turns.at(-1);
+  assert.match(turn.reasoning, /Applied to these files: R1 \(01-coding-standards\.md\), R2/);
+  assert.match(turn.reasoning, /D9 .*pattern is not valid/);
+  assert.match(turn.reasoning, /R2 .*id that is already in use/);
+  assert.ok(!/R9 /.test(turn.reasoning), 'a route-only rule does not apply to src/lib');
+  assert.match(r.report, /## Applied to this change\n- passed: R1/);
+});
+
 test('review works for a project in a folder of a bigger repository', async () => {
   const top = mkdtempSync(join(tmpdir(), 'ratchet-mono-'));
   const dir = join(top, 'services', 'ledger');
@@ -102,6 +121,7 @@ test('drift shows the rules copied into each agent file disagreeing', () => {
   writeFileSync(join(dir, 'AGENTS.md'), readFileSync(new URL('../demo/silo/AGENTS.md', import.meta.url), 'utf8'));
   const d = drift(dir);
   assert.deepEqual(d.files, ['CLAUDE.md', 'AGENTS.md']);
-  assert.deepEqual(d.rows.filter((r) => r.missing.includes('AGENTS.md')).map((r) => r.id), ['R4', 'R6', 'R7', 'R8', 'R9', 'R10']);
+  assert.deepEqual(d.rows.filter((r) => r.missing.includes('AGENTS.md')).map((r) => r.id), ['R4', 'R7', 'R8', 'R9', 'R10']);
+  assert.deepEqual(d.rows.filter((r) => r.conflicting).map((r) => r.id), ['R6']);
   assert.equal(d.drifted, 6);
 });

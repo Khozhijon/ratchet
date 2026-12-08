@@ -60,16 +60,17 @@ def scene(key, parts):
 
 def main():
     st = lambda n: os.path.join(S, n)
-    casts = {k: gif(os.path.join(B, k + ".cast")) for k in ["s1", "s3", "s5", "r1", "r2"]}
+    casts = {k: gif(os.path.join(B, k + ".cast")) for k in ["s1", "s3", "r1", "r2", "r3"]}
     plan = [
         ("01", [("png", st("slide-01.png"), 1), ("gif", casts["s1"], 4)]),
-        ("02", [("png", st("slide-03.png"), 3), ("png", st("slide-09.png"), 2)]),
+        ("02", [("png", st("slide-03.png"), 3), ("png", st("slide-10.png"), 2)]),
         ("03", [("gif", casts["s3"], 1)]),
         ("04", [("gif", casts["r1"], 1)]),
         ("05", [("gif", casts["r2"], 4), ("png", st("slide-06.png"), 1)]),
-        ("06", [("gif", casts["s5"], 1)]),
-        ("07", [("png", st("slide-08.png"), 1), ("png", st("slide-09.png"), 3)]),
-        ("08", [("png", st("slide-10.png"), 2), ("png", st("site-1.png"), 2), ("png", st("slide-12.png"), 1)]),
+        ("06", [("gif", casts["r3"], 1)]),
+        ("07", [("png", st("meko-review-crop.png"), 1), ("png", st("meko-kiro-crop.png"), 1)]),
+        ("08", [("png", st("slide-09.png"), 1), ("png", st("slide-10.png"), 3)]),
+        ("09", [("png", st("site-1.png"), 2), ("png", st("slide-13.png"), 2)]),
     ]
     scenes = [scene(k, parts) for k, parts in plan]
     lst = os.path.join(B, "l-all.txt")

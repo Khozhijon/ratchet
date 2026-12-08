@@ -63,13 +63,13 @@ R2   Log through log()              in all
 R3   Throw AppError                 in all
 R4   Validate every request body    <span class="bad">missing from AGENTS.md</span>
 R5   Named exports only             in all
-R6   Time comes from now()          <span class="bad">missing from AGENTS.md</span>
+R6   Time comes from now()          <span class="bad">DIFFERENT RULE in CLAUDE.md and AGENTS.md</span>
 R7   Every route module has a test  <span class="bad">missing from AGENTS.md</span>
 R8   No runtime dependencies        <span class="bad">missing from AGENTS.md</span>
 R9   Handlers answer with send()    <span class="bad">missing from AGENTS.md</span>
 R10  kebab-case file names          <span class="bad">missing from AGENTS.md</span>
 6 of 10 rules have drifted.</pre>
-    <div class="note">Worse, Kiro’s old R6 says the opposite: “Use <code>Date.now()</code> for timestamps”.</div>
+    <div class="note">Kiro’s old R6 says the opposite: “Use <code>Date.now()</code> for timestamps”.</div>
   </div>
 </div>
 <div class="foot"><span>Ratchet</span><span>ContextCon 2026</span></div></section>
@@ -100,12 +100,12 @@ R10  kebab-case file names          <span class="bad">missing from AGENTS.md</sp
 
 <!-- 4 -->
 <section class="s"><div class="band"><span class="n">04</span><h2>How it works</h2></div>
-<div class="body"><ol class="steps">
-  <li><b>Codify.</b> <code>ratchet init</code> uploads the standards and writes a short pointer file for each agent. No rules are copied.</li>
-  <li><b>Learn once.</b> A decision is saved as a memory (<code>memory_add</code>), visible to every agent at once as a proposal.</li>
-  <li><b>Approve.</b> A person runs <code>ratchet approve</code>: <code>memory_promote</code>, then Ratchet rebuilds the <span class="dec">team decision log</span>.</li>
-  <li><b>Decisions first.</b> Each agent fetches the log with one fixed <code>context_search</code>, then searches for its task’s standards.</li>
-  <li><b>Review.</b> A program reads <i>every</i> rule from the datapack, checks the diff, cites the standard or memory behind each finding, and saves a trace. Exit 1 on a broken approved rule.</li>
+<div class="body"><ol class="steps big">
+  <li><b>Codify.</b> <code>ratchet init</code>: standards into Meko, a short pointer file for each agent.</li>
+  <li><b>Learn once.</b> A decision is saved as a memory, a proposal. Reviews warn on it.</li>
+  <li><b>Approve.</b> A person approves; the <span class="dec">team decision log</span> is rebuilt.</li>
+  <li><b>Decisions first.</b> Each agent fetches the log before it writes code.</li>
+  <li><b>Review.</b> A program checks the diff against <i>every</i> rule and saves a trace.</li>
 </ol></div>
 <div class="foot"><span>Ratchet</span><span>04</span></div></section>
 
@@ -135,8 +135,18 @@ Never call console.* outside src/lib/log.js.
 <div class="note">One run, shown as an example of the mechanism. How often it works is what the benchmark measures. Log: results/live-session.md</div></div>
 <div class="foot"><span>Ratchet</span><span>06</span></div></section>
 
+<!-- memory -->
+<section class="s"><div class="band"><span class="n">07</span><h2>Blocked, fixed, and remembered in Meko</h2></div>
+<div class="body" style="padding-top:28px">
+  <div class="note" style="margin:0 0 10px">A change written with mistakes on purpose. The review’s trace, on Meko’s screen:</div>
+  <img src="img/slide-review.png" style="width:1500px;border:2px solid var(--line);border-radius:12px;display:block">
+  <div class="note" style="margin:22px 0 10px">Kiro read the report from Meko, fixed it and logged its own turn. The next review passed.</div>
+  <img src="img/slide-kiro.png" style="width:1500px;border:2px solid var(--line);border-radius:12px;display:block">
+</div>
+<div class="foot"><span>Meko’s local web UI, 7 Dec 2026</span><span>07</span></div></section>
+
 <!-- 6 -->
-<section class="s"><div class="band"><span class="n">07</span><h2>What Meko does here</h2></div>
+<section class="s"><div class="band"><span class="n">08</span><h2>What Meko does here</h2></div>
 <div class="body"><table>
 <tr><th>Meko feature</th><th>Use in Ratchet</th></tr>
 <tr><td>Datapack</td><td><code>ratchet/&lt;project&gt;</code>, one per team project</td></tr>
@@ -148,22 +158,22 @@ Never call console.* outside src/lib/log.js.
 <tr><td><code>datapack_metrics</code></td><td>Context size and relevance</td></tr>
 <tr><td>Multiple agent connections</td><td>Claude Code and Kiro CLI on one datapack</td></tr>
 </table></div>
-<div class="foot"><span>Local Meko. Cloud datapacks (YugabyteDB) not tried.</span><span>07</span></div></section>
+<div class="foot"><span>Local Meko. Cloud datapacks (YugabyteDB) not tried.</span><span>08</span></div></section>
 
 <!-- 7 -->
-<section class="s"><div class="band"><span class="n">08</span><h2>The benchmark</h2></div>
+<section class="s"><div class="band"><span class="n">09</span><h2>The benchmark</h2></div>
 <div class="body"><ul class="big">
   <li>Six features on <code>tiny-ledger</code>, alternating Claude Code (Haiku) and Kiro CLI.</li>
   <li>Three decisions made mid-way, each given to one agent only: <span class="dec">list endpoints paginate</span>, <span class="dec">deletes are soft</span>, <span class="dec">route modules export <code>docs</code></span>. No file shows them yet.</li>
   <li>21 chances per set-up: 7 task–decision pairs × 3 runs.</li>
-  <li>A ground-truth checker scores every run and never asks Meko. Same prompts, models and reviewer.</li>
+  <li>A ground-truth checker scores every run, never asks Meko, and sends its findings back for rework.</li>
   <li>The script saved and approved each decision itself, so this measures whether the other agent <i>follows</i> it.</li>
-  <li>The test was written down before the run (not timestamped by anyone else).</li>
+  <li>With rules files nothing carries a decision to the other agent. The test was written down before the run.</li>
 </ul></div>
-<div class="foot"><span>Ratchet</span><span>08</span></div></section>
+<div class="foot"><span>Ratchet</span><span>09</span></div></section>
 
 <!-- 8 -->
-<section class="s"><div class="band"><span class="n">09</span><h2>Results, including what failed</h2></div>
+<section class="s"><div class="band"><span class="n">10</span><h2>Results, including what failed</h2></div>
 <div class="body"><table>
 <tr><th></th><th class="num">Rules file per tool</th><th class="num">Ratchet 0.1</th><th class="num">Ratchet 0.2</th></tr>
 <tr><td>Other agent’s decision broken on first try (of 21)</td><td class="num">17</td><td class="num">15</td><td class="num best">2</td></tr>
@@ -177,35 +187,35 @@ Never call console.* outside src/lib/log.js.
   <li><b>0.2</b> adds a team decision log every agent fetches first. Exploratory: designed after 0.1, same tasks. Costs 15% more Claude tokens and 32% more Kiro credits than rules files.</li>
   <li>Not measured: one rules file shared in git by both tools.</li>
 </ul></div>
-<div class="foot"><span>Every run, including the failures, is in <code>results/</code>.</span><span>09</span></div></section>
+<div class="foot"><span>Every run, including the failures, is in <code>results/</code>.</span><span>10</span></div></section>
 
 <!-- what did not work -->
-<section class="s"><div class="band"><span class="n">10</span><h2>What building it taught</h2></div>
+<section class="s"><div class="band"><span class="n">11</span><h2>What building it taught</h2></div>
 <div class="body"><ul class="big">
   <li><b>Ranked search is wrong for a merge gate.</b> The first reviewer asked Meko which rules applied: on average it got 65% of them (worst 22%) and pulled 13k–47k tokens, for a 7 KB rulebook.<br><span class="good">Now it reads the whole rule set: an artifact plus the promoted memories.</span></li>
   <li><b>Agents don’t search for what they don’t know exists.</b> A new decision needs a fixed place to look: the team decision log.</li>
-  <li><b>If the code already shows a decision, memory adds nothing you can measure.</b> The first benchmark did exactly that.</li>
+  <li><b>A pattern check is not a reviewer.</b> Kiro’s fix passed, yet its cursor is not the one D1 describes.</li>
 </ul></div>
-<div class="foot"><span>Ratchet</span><span>10</span></div></section>
+<div class="foot"><span>Ratchet</span><span>11</span></div></section>
 
 <!-- 9 -->
-<section class="s"><div class="band"><span class="n">11</span><h2>Built to use</h2></div>
+<section class="s"><div class="band"><span class="n">12</span><h2>Built to use</h2></div>
 <div class="body"><ul class="big">
-  <li>Zero runtime dependencies, Node 22, MIT license. 23 tests against an in-memory Meko stand-in.</li>
+  <li>Zero runtime dependencies, Node 22, MIT license. 24 tests against an in-memory Meko stand-in.</li>
   <li><code>ratchet review</code> exits 1 on a broken approved rule: a pre-commit hook or CI step.</li>
   <li>$0 on local Meko.</li>
   <li>Try the reviewer in the browser: khozhijon.github.io/ratchet</li>
   <li>Next: a fresh benchmark on new tasks against a shared rules file, Meko Cloud, PR comments.</li>
 </ul></div>
-<div class="foot"><span>Ratchet</span><span>11</span></div></section>
+<div class="foot"><span>Ratchet</span><span>12</span></div></section>
 
 <!-- 10 -->
-<section class="s"><div class="band"><span class="n">12</span><h2>Credits</h2></div>
+<section class="s"><div class="band"><span class="n">13</span><h2>Credits</h2></div>
 <div class="body big">
   <p style="margin-top:0">Lead developer: <b>Khozhijon</b>. I led the project from idea to submission and directed an AI pair-programmer (Claude Code) that helped write the code, which I reviewed and tested.</p>
-  <p class="muted">Meko by Yugabyte (Apache 2.0). Claude Code by Anthropic. Kiro CLI by AWS.</p>
+  <p class="muted">Meko by Yugabyte (Apache 2.0). Claude Code by Anthropic. Kiro CLI by AWS. The demo video’s narration is a synthesised voice.</p>
   <p style="font-size:64px;margin-top:80px;font-weight:700">One memory. Every coding agent.</p>
 </div>
-<div class="foot"><span>Ratchet</span><span>12</span></div></section>
+<div class="foot"><span>Ratchet</span><span>13</span></div></section>
 
 </body></html>

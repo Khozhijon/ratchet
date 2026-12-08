@@ -1,11 +1,11 @@
-// Learning: a decision made in one agent's session becomes a memory every agent can find at once
-// (proposed: reviews warn), and a person's approval promotes it into the shared knowledge base
-// (approved: reviews block). Nothing is copied into per-tool rules files.
+// Learning: a decision made in one agent's session is saved as a memory (proposed: reviews warn).
+// A person's approval promotes it into the shared knowledge base and the team decision log, which
+// every agent fetches (approved: reviews block). Nothing is copied into per-tool rules files.
 import { checkLine } from './rules.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { waitIndexed } from './init.js';
+import { documentsNamed, removeDocuments, waitIndexed } from './init.js';
 
 export const DECISION_LOG = 'team-decision-log.md';
 
@@ -68,15 +68,7 @@ export async function publishDecisionLog(meko, conversationId, { fallback = [], 
     '',
   ].join('\n');
   // Remove the previous log so a search never finds an older, shorter copy.
-  try {
-    const docs = await meko.rest(`/datapacks/${meko.datapackId}/knowledge-bases/documents?q=${encodeURIComponent(DECISION_LOG)}&page_size=200`);
-    const items = docs.data?.documents || docs.data?.items || docs.documents || [];
-    for (const d of items.filter((d) => (d.filename || d.name || d.document_name) === DECISION_LOG)) {
-      await meko.rest(`/datapacks/${meko.datapackId}/knowledge-bases/documents/${encodeURIComponent(d.document_id || d.id)}`, { method: 'DELETE' });
-    }
-  } catch (e) {
-    log(`could not remove the old decision log: ${e.message}`);
-  }
+  await removeDocuments(meko, await documentsNamed(meko, DECISION_LOG), log);
   const dir = mkdtempSync(join(tmpdir(), 'ratchet-log-'));
   const file = join(dir, DECISION_LOG);
   writeFileSync(file, body);

@@ -21,7 +21,7 @@ const HELP = `ratchet: teach a standard once; every coding agent follows it.
   ratchet review [--base HEAD] [--title t]
       Check the working change against the datapack. Exit 1 if an approved rule is broken.
   ratchet learn --id D7 --title t --text t [--check '{"files":"src/**","forbid":"..."}'] [--agent a]
-      Save a decision made in a session; every agent finds it at once, as a proposal.
+      Save a decision made in a session, as a proposal (reviews warn on it).
   ratchet pending | ratchet approve <memory-id>...
       List proposed decisions; a person approves them into the shared knowledge base.
   ratchet trace <conversation-id>
@@ -81,7 +81,7 @@ async function main() {
     const d = drift(cwd);
     if (o.json) return say(JSON.stringify(d, null, 2));
     say(`Rules files: ${d.files.join(', ') || 'none'}`);
-    for (const r of d.rows) say(`${r.id.padEnd(4)} ${r.title.padEnd(34)} ${r.missing.length ? 'missing from ' + r.missing.join(', ') : 'in all'}${r.conflicting ? ' · CONFLICTING versions' : ''}`);
+    for (const r of d.rows) say(`${r.id.padEnd(4)} ${r.title.padEnd(34)} ${r.missing.length ? 'missing from ' + r.missing.join(', ') : r.conflicting ? 'DIFFERENT RULE in ' + r.in.join(' and ') : 'in all'}`);
     say(`${d.drifted} of ${d.rows.length} rules have drifted.`);
     return;
   }
@@ -97,7 +97,7 @@ async function main() {
     if (!o.id || !o.title || !o.text) throw new Error('--id, --title and --text are required');
     const conv = await meko.conversation(`decision ${o.id}: ${o.title}`, { kind: 'decision' });
     const r = await proposeDecision(meko, { id: o.id, title: o.title, text: o.text, check: o.check ? JSON.parse(o.check) : undefined, conversationId: conv });
-    say(`Proposed ${o.id} as memory ${r.memoryId}. Every agent finds it now; approve it with: ratchet approve ${r.memoryId}`);
+    say(`Proposed ${o.id} as memory ${r.memoryId}. Reviews warn on it now; to put it in the team decision log: ratchet approve ${r.memoryId}`);
     return;
   }
   if (cmd === 'pending') {
