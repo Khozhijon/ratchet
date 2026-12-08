@@ -20,7 +20,7 @@ export async function loadRules(meko, conversationId, { rulesArtifact, promoted,
   if (!rulesArtifact) throw new Error('no rule index in .ratchet.json: run `ratchet init` again');
   const index = JSON.parse((await meko.getArtifact(conversationId, rulesArtifact)).text);
   const approved = promoted ?? (await promotedMemories(meko));
-  const all = (await meko.call('memory_get_all', { conversation_id: conversationId })).memories || [];
+  const all = await meko.memories(conversationId);
   // A standard the team retired in .ratchet.json (a commit, never a memory) is left out.
   const byId = new Map(index.filter((r) => !retired.includes(r.id)).map((r) => [r.id, { ...r, status: 'approved' }]));
   const reused = [];
@@ -115,7 +115,7 @@ export async function review(meko, { cwd, base = 'HEAD', title = 'change', conve
     try {
       const broken = new Map(blocking.map((v) => [v.rule, v.path]));
       for (const [rule, path] of broken) await meko.addMemory(conv, lessonText(rule, path, conv), { kind: 'lesson', rule_id: rule });
-      await publishDecisionLog(meko, conv, { rules });
+      await publishDecisionLog(meko, conv, { rules, retired });
       learned = [...broken.keys()];
     } catch (e) {
       lessonError = e.message; // the verdict stands either way

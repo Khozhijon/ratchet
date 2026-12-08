@@ -1,6 +1,6 @@
 # Ratchet
 
-**Tell one coding agent. All of them follow.**
+**Tell one coding agent. The others get it.**
 
 For teams that use more than one coding agent. Today each tool has its own rules file, the copies
 drift, and a decision you give one agent in a chat never reaches the other. Ratchet keeps the
@@ -48,7 +48,7 @@ were broken, and where each came from.
 ![A blocked review in Meko: the decision trace names the rules applied and broken](notes/img/meko-review.png)
 
 (The review fetches the rule index and the proposals directly, with `artifact_get` and
-`memory_get_all`, not by search.)
+Meko's memory listing, not by search.)
 
 **Kiro's turn about the fix, logged by Kiro itself in the same datapack:**
 
@@ -188,7 +188,7 @@ re-scores the five tasks it finished). So:
 |---|---|
 | One repository, one branch, and somebody writes each decision into the file | **The file.** It is simpler and cheaper. |
 | An agent is working on a branch cut before the decision | Ratchet: the file reaches it only after a merge and a pull |
-| The same decisions must hold in several repositories | Ratchet: a second repository joins by copying `.ratchet.json`, and D1 blocks there too ([log](results/live-session.md)) |
+| The same decisions must hold in several repositories | Ratchet: another repository copies `.ratchet.json` and runs `ratchet join`. In a staged one D1 blocked in review ([log](results/live-session.md)); no agent was run there |
 | Decisions are made in a chat, and should reach the team only once a person agrees | Ratchet: the agent saves a proposal, a person approves it |
 | You need to know which rule blocked a change and where it came from | Ratchet: every review leaves a trace in Meko |
 
@@ -232,7 +232,8 @@ measure them.
    list of the rules reviews have found broken, so the next agent reads them before it starts (whether
    that makes it break them less was not measured). A memory contributes only a rule id; the words come
    from the approved rule.
-6. **Rules can go** (`ratchet retire R6`): a person retires a standard that a newer decision replaces.
+6. **Rules can go** (`ratchet retire R6`): a person retires a standard that a newer decision replaces,
+   and the decision log tells agents not to follow it.
    It is a line in `.ratchet.json`, read from the base commit, so no memory and no change under review
    can switch a rule off.
 
@@ -261,6 +262,9 @@ promoted memories, so a decision carries its own check.
   set.
 - **Agents searching on their own.** Ratchet 0.1 left it to each agent to query Meko; new decisions
   almost never came back (see below). Hence the fixed query for a decision log.
+- **Trusting a list to be complete.** `memory_get_all` returns only the newest 20 memories and takes
+  no page (local Meko 1.20261126.1: 20 of 130). `pending` and the lesson counts would have lost the
+  rest; Ratchet now pages through the REST listing.
 - **A first benchmark that measured nothing.** Its decisions were already visible in the code, so
   both set-ups just copied them (`notes/bench-v1-findings.md`).
 
@@ -273,7 +277,7 @@ promoted memories, so a decision carries its own check.
 | `context_search` | Agents fetch the decision log, then the standards for their task |
 | `memory_add` | Decisions learned in a session, attributed to the agent that learned them; one lesson per rule a blocked review found broken |
 | `memory_promote` | A person's approval turns a proposal into shared, blocking knowledge |
-| Promoted memories (REST), `memory_get_all` | The reviewer reads approved decisions and pending proposals; the decision log is rebuilt from them |
+| Promoted and unpromoted memory listings (REST) | The reviewer reads approved decisions and pending proposals; the decision log is rebuilt from them |
 | Artifacts (`artifact_put`, `artifact_get`) | The complete rule index; every review report |
 | Conversations with `reasoning` and `plan` | Every review and every codify step is a traced turn (`ratchet trace`) |
 | `datapack_metrics` (`ratchet metrics`) | Context size and relevance as Meko reports them |

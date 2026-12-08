@@ -18,6 +18,8 @@ const HELP = `ratchet: teach a standard once; every coding agent follows it.
   ratchet init --project <name> [--standards standards] [--agents claude,kiro,codex]
       Create the project's Meko datapack, upload its standards and ADRs, write a short
       pointer file for each agent (CLAUDE.md, AGENTS.md, .kiro/steering) instead of a rulebook.
+  ratchet join [--agents claude,kiro,codex]
+      In another repository that has a copy of .ratchet.json: write the agents' pointer files.
   ratchet drift
       Show how the rules copied into each agent's file have drifted apart (the "before").
   ratchet review [--base HEAD] [--title t]
@@ -96,6 +98,15 @@ async function main() {
     say('Connect your agents to Meko: meko agent connect claude; meko agent connect kiro');
     return;
   }
+  if (cmd === 'join') {
+    const cfg = loadConfig(cwd);
+    if (!cfg) throw new Error('copy the project\'s .ratchet.json into this repository first');
+    const kept = [];
+    const files = writeStubs(cwd, cfg, o.agents.split(','), (f) => kept.push(f));
+    say(`Joined ${cfg.datapack_name}: wrote ${files.join(', ')}. Commit them with .ratchet.json.`);
+    if (kept.length) say(`Kept your own text in ${kept.join(', ')} and added the pointer under it.`);
+    return;
+  }
   if (cmd === 'drift') {
     const d = drift(cwd);
     if (o.json) return say(JSON.stringify(d, null, 2));
@@ -151,8 +162,10 @@ async function main() {
     const ids = rest.some((x) => /^[A-Z]{1,3}\d+$/.test(x)) ? idsFor(await pendingDecisions(meko, conv), rest) : rest;
     const r = await approveDecisions(meko, conv, ids);
     say(`Approved (promoted to shared knowledge): ${r.promoted.join(', ') || 'none'}${r.notFound.length ? '; not found: ' + r.notFound.join(', ') : ''}`);
-    const rules = await loadRules(meko, conv, { rulesArtifact: loadConfig(cwd)?.rules_artifact });
-    const logDoc = await publishDecisionLog(meko, conv, { rules, log: say });
+    const cfg = loadConfig(cwd);
+    const retired = cfg?.retired || [];
+    const rules = await loadRules(meko, conv, { rulesArtifact: cfg?.rules_artifact, retired });
+    const logDoc = await publishDecisionLog(meko, conv, { rules, retired, log: say });
     say(`Team decision log rebuilt: ${logDoc.count} decisions.`);
     return;
   }
@@ -163,6 +176,15 @@ async function main() {
     cfg.retired = [...new Set([...(cfg.retired || []), ...rest])];
     writeFileSync(join(cwd, '.ratchet.json'), JSON.stringify(cfg, null, 2) + '\n');
     say(`Retired: ${cfg.retired.join(', ')}. Commit .ratchet.json: reviews read it from the base commit, so it counts after that.`);
+    try {
+      const meko = client();
+      const conv = await meko.conversation(`retire ${rest.join(' ')}`, { kind: 'retire' });
+      const rules = await loadRules(meko, conv, { rulesArtifact: cfg.rules_artifact, retired: cfg.retired });
+      await publishDecisionLog(meko, conv, { rules, retired: cfg.retired });
+      say('The team decision log now tells agents not to follow them.');
+    } catch (e) {
+      say(`(the decision log could not be updated, so agents are not told yet: ${e.message})`);
+    }
     return;
   }
   if (cmd === 'decisions') {

@@ -36,6 +36,10 @@ export function loadConfig(cwd) {
 
 /** Create (or find) the datapack and upload every Markdown file in the standards folder. */
 export async function codify(meko, { cwd, project, standardsDir = 'standards', log = () => {} }) {
+  const dir = resolve(cwd, standardsDir);
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => /\.(md|txt)$/.test(f)).sort() : [];
+  // Without standards this would replace the project's rule index with an empty one.
+  if (!files.length) throw new Error(`no standards in ${standardsDir}/ (*.md). To join a project that already has a datapack, copy its .ratchet.json here and run \`ratchet join\`.`);
   const name = `ratchet/${project}`;
   let datapackId;
   // Datapack tools want a conversation too; a setup one in the default datapack serves.
@@ -57,8 +61,6 @@ export async function codify(meko, { cwd, project, standardsDir = 'standards', l
   log(`datapack ${name} = ${datapackId}`);
 
   const conv = await meko.conversation(`codify ${project}`, { kind: 'codify' });
-  const dir = resolve(cwd, standardsDir);
-  const files = existsSync(dir) ? readdirSync(dir).filter((f) => /\.(md|txt)$/.test(f)).sort() : [];
   const uploaded = [];
   for (const f of files) {
     const older = await documentsNamed(meko, f);

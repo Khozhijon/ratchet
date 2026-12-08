@@ -9,7 +9,7 @@ import { reach } from '../src/rules.js';
 import { codify, writeStubs, drift } from '../src/init.js';
 import { review } from '../src/review.js';
 import { proposeDecision, approveDecisions } from '../src/learn.js';
-import { git } from '../src/git.js';
+import { git, changeSince } from '../src/git.js';
 import { fakeMeko } from './fake-meko.js';
 
 function repo() {
@@ -221,4 +221,44 @@ test('a decision approved twice is listed once in the log', async () => {
   const { count, body } = await publishDecisionLog(meko, conv, {});
   assert.equal(count, 1);
   assert.equal(body.match(/D1: Lists paginate/g).length, 1);
+});
+
+test('an older branch is not blamed for what the base branch changed after it was cut', () => {
+  const dir = repo();
+  writeFileSync(join(dir, 'src/routes/old.js'), "export const routes = [];\nconsole.log('old');\n");
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'main has a stray log');
+  const main = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').trim();
+  git(dir, 'checkout', '-q', '-b', 'older');
+  writeFileSync(join(dir, 'src/lib/mine.js'), 'export const mine = 1;\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'my work');
+  git(dir, 'checkout', '-q', main);
+  writeFileSync(join(dir, 'src/routes/old.js'), 'export const routes = [];\n');
+  git(dir, 'commit', '-q', '-am', 'main removes the log');
+  git(dir, 'checkout', '-q', 'older');
+  const change = changeSince(dir, main);
+  assert.deepEqual(change.files.map((f) => f.path), ['src/lib/mine.js']);
+});
+
+test('the log tells agents which standards a person retired; init refuses a folder with no standards', async () => {
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: async () => ({ data: { promoted_memories: [] } }), datapackId: 'p' });
+  const conv = await meko.conversation('t');
+  const { body } = await publishDecisionLog(meko, conv, { retired: ['R6'] });
+  assert.match(body, /retired: do not follow them\n\n- R6/);
+  await assert.rejects(codify(meko, { cwd: mkdtempSync(join(tmpdir(), 'ratchet-empty-')), project: 'x' }), /ratchet join/);
+});
+
+test('every memory is read, not just the first page', async () => {
+  const f = fakeMeko();
+  const asked = [];
+  const rest = async (path) => {
+    asked.push(path);
+    const page = Number(/page=(\d+)/.exec(path)[1]);
+    return { data: { memories: [{ id: `m${page}`, data: `D${page}: x` }], total_pages: 3 } };
+  };
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest, datapackId: 'p' });
+  assert.deepEqual((await meko.memories('c')).map((m) => m.id), ['m1', 'm2', 'm3']);
+  assert.equal(asked.length, 3);
 });

@@ -7,7 +7,7 @@ export const lessonText = (rule, path, review) => `${PREFIX} ${JSON.stringify({ 
 
 /** rule id -> number of reviews that found it broken. */
 export async function lessonCounts(meko, conversationId) {
-  const all = (await meko.call('memory_get_all', { conversation_id: conversationId })).memories || [];
+  const all = await meko.memories(conversationId);
   const seen = new Map();
   for (const m of all) {
     const text = String(m.data ?? m.memory ?? '');

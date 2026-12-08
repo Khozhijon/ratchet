@@ -6,18 +6,18 @@ warnings section left out.
 
 ```text
 $ ratchet learn --id D1 --title Lists paginate --text Every list answers items and nextCursor. --check {"files":"src/routes/*.js","when":"items","require":"nextCursor"}
-Proposed D1 as memory 7a00fac2-0866-4e7a-a777-78ee22675329. Reviews warn on it now; to put it in the team decision log: ratchet approve 7a00fac2-0866-4e7a-a777-78ee22675329
+Proposed D1 as memory 2aef5f48-c9f8-44c9-9ffc-611a9dab4fb7. Reviews warn on it now; to put it in the team decision log: ratchet approve 2aef5f48-c9f8-44c9-9ffc-611a9dab4fb7
 
 $ ratchet pending
-7a00fac2-0866-4e7a-a777-78ee22675329  ratchet:tiny-ledger-features-034355
+2aef5f48-c9f8-44c9-9ffc-611a9dab4fb7  ratchet:tiny-ledger-features-050244
   D1: Lists paginate. Every list answers items and nextCursor.
   ratchet-check: {"id":"D1","title":"Lists paginate","files":"src/routes/*.js","when":"items","require":"nextCursor"}
   On this checkout the check looks at 2 of 4 files it names.
   It does NOT look at: src/routes/health.js, src/routes/index.js
   It would fail today on: src/routes/tags.js
 
-$ ratchet approve 7a00fac2-0866-4e7a-a777-78ee22675329
-Approved (promoted to shared knowledge): 7a00fac2-0866-4e7a-a777-78ee22675329
+$ ratchet approve 2aef5f48-c9f8-44c9-9ffc-611a9dab4fb7
+Approved (promoted to shared knowledge): 2aef5f48-c9f8-44c9-9ffc-611a9dab4fb7
 Team decision log rebuilt: 1 decisions.
 
 $ ratchet review --title noisy change
@@ -26,11 +26,11 @@ $ ratchet review --title noisy change
 **CHANGES REQUESTED** · 5 files · 11 rules from Meko (10 standards, 1 approved decisions, 0 proposals) · no model tokens
 
 ## Blocking
-- **D1** (Lists paginate) `src/routes/tags.js` must contain /nextCursor/ — from promoted_memory 7a00fac2
+- **D1** (Lists paginate) `src/routes/tags.js` must contain /nextCursor/ — from promoted_memory 2aef5f48
 - **R2** (Log through log()) `src/routes/noisy.js:2` matches forbidden pattern /console\.(log|info|warn|error|debug)\(/ — from 01-coding-standards.md
 - **R7** (Every route module has a test) `src/routes/noisy.js` needs test/routes/noisy.test.js — from 01-coding-standards.md
 
-trace: ratchet trace 774f71e9db3714c94d9339aa119b70d5
+trace: ratchet trace 2ba87e8f107b0f9523b37792fd914406
 Added to the team decision log as often broken: D1, R2, R7
 
 $ context_search "team decision log"   (what the next agent fetches first)
@@ -54,6 +54,7 @@ Section: Team decision log > Rules earlier reviews found broken: check these bef
 
 $ ratchet retire R2
 Retired: R2. Commit .ratchet.json: reviews read it from the base commit, so it counts after that.
+The team decision log now tells agents not to follow them.
 
 $ ratchet review --title noisy change, R2 retired
 # Ratchet review: noisy change, R2 retired
@@ -61,12 +62,12 @@ $ ratchet review --title noisy change, R2 retired
 **CHANGES REQUESTED** · 6 files · 10 rules from Meko (9 standards, 1 approved decisions, 0 proposals) · no model tokens
 
 ## Blocking
-- **D1** (Lists paginate) `src/routes/tags.js` must contain /nextCursor/ — from promoted_memory 7a00fac2
+- **D1** (Lists paginate) `src/routes/tags.js` must contain /nextCursor/ — from promoted_memory 2aef5f48
 - **R7** (Every route module has a test) `src/routes/noisy.js` needs test/routes/noisy.test.js — from 01-coding-standards.md
 
 ## Retired standards
 Not checked, by .ratchet.json at the base commit: R2
 
-trace: ratchet trace 4920ba9bd4724955724a87b87891ef6f
+trace: ratchet trace 6fac327fd7923edb4f775a4c9710e268
 Added to the team decision log as often broken: D1, R7
 ```

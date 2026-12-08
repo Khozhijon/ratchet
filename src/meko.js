@@ -137,6 +137,27 @@ export class Meko {
 
   // --- thin, named wrappers for what Ratchet uses ---
 
+  /**
+   * Every unpromoted memory in the datapack. The `memory_get_all` tool returns only the newest 20 and
+   * takes no page (seen on local Meko 1.20261126.1), so this pages through the REST listing, and
+   * uses the tool only where that listing is not there.
+   */
+  async memories(conversationId) {
+    try {
+      const all = [];
+      for (let page = 1; page <= 100; page++) {
+        const r = await this.rest(`/memories?datapack_id=${this.datapackId}&page=${page}&page_size=100`);
+        const d = r.data || r;
+        if (!Array.isArray(d.memories)) throw new MekoError('NO_LISTING', 'no memory listing');
+        all.push(...d.memories);
+        if (!(d.total_pages > page)) break;
+      }
+      return all;
+    } catch {
+      return (await this.call('memory_get_all', { conversation_id: conversationId })).memories || [];
+    }
+  }
+
   async conversation(title, metadata = {}, sessionId = '') {
     const r = await this.call('conversation_create', {
       title,

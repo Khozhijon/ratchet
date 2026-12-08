@@ -78,7 +78,7 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 @media (max-width:700px){.flow{grid-template-columns:1fr 1fr}h1{font-size:30px}.try{grid-template-columns:minmax(0,1fr)}.verdict{margin-top:0}}
 </style></head><body><main>
 <h1>Ratchet</h1>
-<p class="tag">Tell one coding agent. All of them follow.</p>
+<p class="tag">Tell one coding agent. The others get it.</p>
 <p class="lede">For teams that use more than one coding agent. A decision you give one agent is saved in <a href="https://mekodata.ai">Meko</a>, a person approves it, the other agents fetch it before they code, and a reviewer checks each change against it.</p>
 <p class="links"><a href="https://youtu.be/oAXMIeMp9kg">Demo video</a> · <a href="https://github.com/Khozhijon/ratchet">Code on GitHub</a> · <a href="slides.pdf">Slides (PDF)</a></p>
 ${shots.filter((p) => basename(p) === HERO).map(figure).join('')}
@@ -134,7 +134,7 @@ ${tile('Kiro credits', 'credits')}
 <h2>Before vs after, task by task</h2>
 <p>Six features on <code>tiny-ledger</code>, alternating Claude Code and Kiro CLI. After T1, T2 and T3 the tech lead states a new decision to the agent that just worked: D1 list endpoints paginate, D2 deletes are soft, D3 route modules export <code>docs</code>. No file shows a decision yet and no prompt mentions one. The prompts, the models (${esc(report.models?.claude)} in Claude Code, ${esc(report.models?.kiro)} in Kiro CLI) are the same in every set-up. The scorer holds every rule and decision stated so far, never asks Meko, and its findings are what goes back for rework. In the rules-file set-up nothing carries a decision to the other agent.</p>
 ${arms.map(table).join('')}
-<h3>Why 0.1 failed</h3><p>The agents called Meko, but the searches we can read (Claude Code’s) were generic. Meko returns the few chunks above its relevance cutoff, and for such queries those were always standards, never a decision added later. Ratchet 0.2 adds one fixed query for a decision log that Meko rebuilds on every approval.</p>
+<h3>Why 0.1 failed</h3><p>The agents called Meko, but the searches we can read (Claude Code’s) were generic. Meko returns the few chunks above its relevance cutoff, and for such queries those were always standards, never a decision added later. Ratchet 0.2 adds one fixed query for a decision log that Ratchet rebuilds in Meko on every approval.</p>
 
 <footer>Ratchet is open source. Built for ContextCon: Remember Everything (Yugabyte, Challenge 1: One Memory, Every Coding Agent). Lead developer: Khozhijon, who directed an AI pair-programmer (Claude Code). Benchmark runs of ${esc(report.at)}.</footer>
 </main>
