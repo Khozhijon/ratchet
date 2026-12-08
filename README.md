@@ -1,6 +1,6 @@
 # Ratchet
 
-**Teach a standard once. Every coding agent on the team gets it.**
+**Tell one coding agent. All of them follow.**
 
 For teams that use more than one coding agent. Today each tool has its own rules file, the copies
 drift, and a decision you give one agent in a chat never reaches the other. Ratchet keeps the

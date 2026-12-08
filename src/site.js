@@ -78,7 +78,7 @@ footer{margin-top:64px;color:var(--muted);font-size:13px}a{color:var(--accent)}
 @media (max-width:700px){.flow{grid-template-columns:1fr 1fr}h1{font-size:30px}.try{grid-template-columns:minmax(0,1fr)}.verdict{margin-top:0}}
 </style></head><body><main>
 <h1>Ratchet</h1>
-<p class="tag">Teach a standard once. Every coding agent on the team gets it.</p>
+<p class="tag">Tell one coding agent. All of them follow.</p>
 <p class="lede">For teams that use more than one coding agent. A decision you give one agent is saved in <a href="https://mekodata.ai">Meko</a>, a person approves it, the other agents fetch it before they code, and a reviewer checks each change against it.</p>
 <p class="links"><a href="https://youtu.be/oAXMIeMp9kg">Demo video</a> · <a href="https://github.com/Khozhijon/ratchet">Code on GitHub</a> · <a href="slides.pdf">Slides (PDF)</a></p>
 ${shots.filter((p) => basename(p) === HERO).map(figure).join('')}
