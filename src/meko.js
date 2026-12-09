@@ -158,6 +158,18 @@ export class Meko {
     }
   }
 
+  /** Every approved (promoted) memory, paging the REST listing 100 at a time. */
+  async promoted() {
+    const all = [];
+    for (let page = 1; page <= 100; page++) {
+      const r = await this.rest(`/promoted-memories?datapack_id=${this.datapackId}&page=${page}&page_size=100`);
+      const d = r.data || r;
+      all.push(...(d.promoted_memories || []));
+      if (!(d.total_pages > page)) break;
+    }
+    return all;
+  }
+
   async conversation(title, metadata = {}, sessionId = '') {
     const r = await this.call('conversation_create', {
       title,

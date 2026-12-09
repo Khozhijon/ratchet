@@ -47,8 +47,7 @@ export async function loadRules(meko, conversationId, { rulesArtifact, promoted,
 const sameCheck = (a, b) => ['files', 'exclude', 'forbid', 'require', 'when', 'name', 'sibling'].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 
 export async function promotedMemories(meko) {
-  const r = await meko.rest(`/promoted-memories?datapack_id=${meko.datapackId}&page_size=100`);
-  return r.data?.promoted_memories || [];
+  return meko.promoted();
 }
 
 const cite = (r) => `${r.id} (${r.source?.kind === 'knowledge' ? r.source.id : `${r.source?.kind?.replace('_', ' ')} ${String(r.source?.id).slice(0, 8)}${r.source?.agent ? ' by ' + r.source.agent : ''}`})`;

@@ -262,3 +262,10 @@ test('every memory is read, not just the first page', async () => {
   assert.deepEqual((await meko.memories('c')).map((m) => m.id), ['m1', 'm2', 'm3']);
   assert.equal(asked.length, 3);
 });
+
+test('more than 100 approved decisions are all read', async () => {
+  const f = fakeMeko();
+  for (let i = 1; i <= 230; i++) f.state.promoted.push({ datapack: 'p', id: `p${i}`, data: `D${i}: x\nratchet-check: {}` });
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest, datapackId: 'p' });
+  assert.equal((await meko.promoted()).length, 230);
+});

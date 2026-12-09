@@ -50,8 +50,7 @@ export async function pendingDecisions(meko, conversationId) {
 export async function publishDecisionLog(meko, conversationId, { fallback = [], rules = [], retired = [], log = () => {} } = {}) {
   let texts = fallback;
   try {
-    const r = await meko.rest(`/promoted-memories?datapack_id=${meko.datapackId}&page_size=100`);
-    const list = r.data?.promoted_memories || [];
+    const list = await meko.promoted();
     texts = list
       .filter((m) => /ratchet-check:|^D\d+:/m.test(m.data || ''))
       .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))

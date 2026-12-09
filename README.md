@@ -2,6 +2,13 @@
 
 **Tell one coding agent. The others get it.**
 
+**In plain words.** [Meko](https://mekodata.ai) is an open-source memory server for AI agents (Yugabyte). Ratchet
+puts a team's standards and decisions into one Meko datapack, so every coding agent reads the same
+ones, and a program checks each change against them. The honest result: it beats one rules file *per
+tool* (17 of 21 broken vs 2 of 21, exploratory), but a single rules file *shared in git* does as well
+on one branch. You need Ratchet when agents work on older branches or in several repos, where a
+shared file cannot reach them ([when you need it](#when-do-you-need-this)).
+
 For teams that use more than one coding agent. Today each tool has its own rules file, the copies
 drift, and a decision you give one agent in a chat never reaches the other. Ratchet keeps the
 standards, the architecture decisions and the decisions made along the way in one
@@ -283,6 +290,20 @@ promoted memories, so a decision carries its own check.
 | `datapack_metrics` (`ratchet metrics`) | Context size and relevance as Meko reports them |
 | Several agent connections | Claude Code and Kiro CLI on the same datapack |
 
+## How it maps to Challenge 1
+
+| Challenge 1 asks for | Ratchet does | Meko used |
+|---|---|---|
+| Codify team context | `ratchet init` turns standards, ADRs and API conventions into a datapack and a rule index | knowledge base, artifacts |
+| One memory, every coding agent | Claude Code and Kiro CLI read the same decision log before they code | `context_search`, agent connections |
+| Learn once | An agent saves a decision; a person approves it; every agent gets it | `memory_add`, `memory_promote` |
+| Run the lifecycle | Propose, approve, retire, review, trace | memory listings, conversations, `datapack_metrics` |
+
+**Not used, and why.** Only local Meko was run: Meko Cloud and its YugabyteDB/SQL side are untried
+(no account or key was available), so there is no Postgres blending. Only Claude Code and Kiro CLI
+are tested. For Cursor or Codex, `meko agent connect` is the documented route and `ratchet init
+--agents` writes a generic `AGENTS.md` pointer; that is **untested**.
+
 ## Run it
 
 Needs Node 22+, git and Meko. Ratchet and local Meko are free; the agent steps use your own Claude
@@ -304,7 +325,8 @@ git init -q -b main && git add -A && git commit -qm start
 node "$R/bin/ratchet.js" init --project tiny-ledger --agents claude,kiro
 git add -A && git commit -qm "team context lives in Meko"
 
-# 4. Break a rule, and let the reviewer catch it
+# 4. Break a rule, and let the reviewer catch it (no agent needed: this is the 2-minute path)
+#    expected: it prints the broken rules and exits 1
 printf "export const routes = [];\nconsole.log('hi');\n" > src/routes/demo.js
 node "$R/bin/ratchet.js" review          # exits 1: R2 and R7
 
@@ -364,7 +386,7 @@ install's `~/.meko/client.token`.
   agents read them, the reviewer does not.
 - Approval is a team convention, not a lock: an agent connected to Meko could call `memory_promote`
   itself. Meko's activity log would show who did.
-- The reviewer reads the first 100 approved decisions.
+- The reviewer reads every approved decision (pages of 100; tested with 230 on the stand-in, not on a real Meko with that many).
 - Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
 - One demo project, one small model per agent, two or three runs per set-up.
 - On one branch it did not beat one shared rules file, and cost more (above).

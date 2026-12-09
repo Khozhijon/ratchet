@@ -130,8 +130,12 @@ export function fakeMeko() {
   };
   // The one REST listing Ratchet reads that MCP has no tool for.
   const rest = async (path) => {
-    const m = /^\/promoted-memories\?datapack_id=([^&]+)/.exec(path);
-    if (m) return { data: { promoted_memories: state.promoted.filter((x) => x.datapack === m[1]) } };
+    const m = /^\/promoted-memories\?datapack_id=([^&]+)(?:&page=(\d+))?(?:&page_size=(\d+))?/.exec(path);
+    if (m) {
+      const all = state.promoted.filter((x) => x.datapack === m[1]);
+      const size = Number(m[3] || all.length || 1), page = Number(m[2] || 1);
+      return { data: { promoted_memories: all.slice((page - 1) * size, page * size), total_pages: Math.max(1, Math.ceil(all.length / size)) } };
+    }
     throw new Error(`fake Meko has no REST ${path}`);
   };
   return { transport, upload, rest, state };
