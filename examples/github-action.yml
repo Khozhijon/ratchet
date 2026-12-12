@@ -1,0 +1,19 @@
+# Copy to .github/workflows/ratchet.yml in a project that ran `ratchet init`.
+# Runs the same review as the pre-push hook on every pull request.
+# Needs a Meko the runner can reach: set MEKO_URL and MEKO_TOKEN as repository secrets.
+# Untested on a hosted runner; it is the pre-push command in a workflow.
+name: ratchet
+on: pull_request
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: git clone --depth 1 https://github.com/Khozhijon/ratchet "$RUNNER_TEMP/ratchet"
+      - run: node "$RUNNER_TEMP/ratchet/bin/ratchet.js" review --base "origin/${{ github.base_ref }}" --title "PR ${{ github.event.number }}"
+        env:
+          MEKO_URL: ${{ secrets.MEKO_URL }}
+          MEKO_TOKEN: ${{ secrets.MEKO_TOKEN }}

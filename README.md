@@ -334,7 +334,7 @@ node "$R/bin/ratchet.js" review          # exits 1: R2 and R7
 meko agent connect claude
 meko agent connect kiro
 
-# 6. The people side
+# 6. The people side (CI: examples/github-action.yml runs the review on pull requests; untested on a hosted runner)
 node "$R/bin/ratchet.js" review --base main      # a whole branch; examples/pre-push does this on push
 node "$R/bin/ratchet.js" learn --id D1 --title "Lists paginate" --text "Every list answers items and nextCursor." \
   --check '{"files":"src/routes/*.js","when":"items","require":"nextCursor"}'   # what an agent does with memory_add
@@ -386,6 +386,7 @@ install's `~/.meko/client.token`.
   agents read them, the reviewer does not.
 - Approval is a team convention, not a lock: an agent connected to Meko could call `memory_promote`
   itself. Meko's activity log would show who did.
+- A comment that mentions the required word no longer satisfies a `require` check (JavaScript and TypeScript files; other file types are still read as plain text).
 - The reviewer reads every approved decision (pages of 100; tested with 230 on the stand-in, not on a real Meko with that many).
 - Only local Meko has been run. Meko Cloud (datapacks on YugabyteDB) has not been tried.
 - One demo project, one small model per agent, two or three runs per set-up.

@@ -51,11 +51,21 @@ const escape = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 
 const matches = (globs, path) => [].concat(globs || []).some((g) => globToRegExp(g).test(path));
 
+/**
+ * File content without comments, for JavaScript and TypeScript files, so a comment that mentions
+ * `nextCursor` does not satisfy a `require` check. Line comments that start after a quote or a colon
+ * (URLs such as http://x) are kept. Other file types are returned unchanged.
+ */
+export function withoutComments(path, text) {
+  if (text == null || !/\.(?:[cm]?[jt]sx?)$/.test(path)) return text;
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+}
+
 /** Does this rule look at this changed file? */
 function looksAt(rule, f) {
   if (!f.content && !f.added.length) return false; // deleted
   if (!matches(rule.files || '**', f.path) || matches(rule.exclude, f.path)) return false;
-  if (rule.when && !(f.content != null && new RegExp(rule.when, 'm').test(f.content))) return false;
+  if (rule.when && !(f.content != null && new RegExp(rule.when, 'm').test(withoutComments(f.path, f.content)))) return false;
   if (rule.forbid || rule.require) return true;
   return Boolean((rule.name || rule.sibling) && f.isNew);
 }
@@ -123,7 +133,7 @@ function checkRule(rule, change) {
       }
     }
     if (rule.require && f.content != null && (f.isNew || f.added.length)) {
-      if (!new RegExp(rule.require, 'm').test(f.content)) v(null, rule.message || `must contain /${rule.require}/`);
+      if (!new RegExp(rule.require, 'm').test(withoutComments(f.path, f.content))) v(null, rule.message || `must contain /${rule.require}/`);
     }
     if (rule.name && f.isNew) {
       const base = f.path.split('/').pop();

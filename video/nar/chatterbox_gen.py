@@ -6,6 +6,8 @@ import torch, torchaudio as ta
 from chatterbox.tts import ChatterboxTTS
 HERE = os.path.dirname(os.path.abspath(__file__))
 torch.manual_seed(7)
+EX = float(os.environ.get("TTS_EXAGG", "0.5"))   # expressiveness; 0.5 is the default
+CFG = float(os.environ.get("TTS_CFG", "0.5"))    # lower = looser, more natural pacing
 torch.set_num_threads(3)  # coordinator rule: at most 3 threads
 model = ChatterboxTTS.from_pretrained(device="cpu")
 def speak(text, out):
@@ -14,12 +16,12 @@ def speak(text, out):
     gap = torch.zeros(1, int(model.sr * 0.28))
     chunks = []
     for p in parts:
-        chunks += [model.generate(p), gap]
+        chunks += [model.generate(p, exaggeration=EX, cfg_weight=CFG), gap]
     wav = torch.cat(chunks[:-1], dim=1)
     ta.save(out, wav, model.sr)
     print(os.path.basename(out), "%.1f s" % (wav.shape[1] / model.sr), flush=True)
 if sys.argv[1] == "sample":
-    speak(open(os.path.join(HERE, "sample.txt")).read().strip(), os.path.join(HERE, "..", "samples", "chatterbox.wav"))
+    speak(open(os.path.join(HERE, "sample.txt")).read().strip(), os.path.join(HERE, "..", "samples", os.environ.get("TTS_OUT", "chatterbox.wav")))
 else:
     keys = sys.argv[2:] or [os.path.basename(t)[:-4] for t in sorted(glob.glob(os.path.join(HERE, "[0-9]*.txt")))]
     for key in keys:

@@ -269,3 +269,13 @@ test('more than 100 approved decisions are all read', async () => {
   const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest, datapackId: 'p' });
   assert.equal((await meko.promoted()).length, 230);
 });
+
+test('a comment that mentions the required word does not satisfy a require check', async () => {
+  const { checkChange, withoutComments } = await import('../src/rules.js');
+  const content = "// nextCursor is handled elsewhere\nexport const list = () => send(200, { items });\n";
+  const change = { files: [{ path: 'src/routes/a.js', content, added: content.split('\n').map((text, i) => ({ line: i + 1, text })), isNew: true }], exists: () => false };
+  const rule = { id: 'D1', files: 'src/routes/*.js', when: 'items', require: 'nextCursor' };
+  assert.equal(checkChange([rule], change).length, 1);
+  assert.equal(withoutComments('a.js', "const u = 'http://x.test'; // note"), "const u = 'http://x.test'; ");
+  assert.equal(withoutComments('a.md', '// kept'), '// kept');
+});
