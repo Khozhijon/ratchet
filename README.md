@@ -28,7 +28,7 @@ did **not** do better and cost more ([when you need it](#when-do-you-need-this))
 
 Built for **ContextCon: Remember Everything** (Yugabyte), Challenge 1: *One Memory, Every Coding Agent*.
 
-**Demo video:** https://youtu.be/oAXMIeMp9kg · **Live page:** https://khozhijon.github.io/ratchet/ · **Slides:** [notes/slides.pdf](notes/slides.pdf)
+**Demo video:** https://youtu.be/liU05eMScI0 · **Live page:** https://khozhijon.github.io/ratchet/ · **Slides:** [notes/slides.pdf](notes/slides.pdf)
 
 ## One real session
 
