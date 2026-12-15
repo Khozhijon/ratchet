@@ -35,6 +35,27 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .steps li::before{content:counter(s);position:absolute;left:0;top:-4px;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
 .note{font-size:28px;color:var(--muted);margin-top:26px}
 svg text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+
+/* Dark theme: matches the terminal scenes of the demo video. */
+:root{--ink:#e6edf3;--muted:#9da7b3;--line:#2d333b;--bg:#0d1117;--accent:#4c8dff;--good:#3fb950;--bad:#ff7b72;--dec:#c297ff}
+body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.band{background:linear-gradient(100deg,#1a2740 0%,#0d1117 75%);border-bottom:4px solid var(--accent)}
+.title{background:radial-gradient(ellipse at 18% 8%,#1f3158 0%,#0d1117 62%)}
+code{background:#1f2630}
+pre{background:#010409;border:1px solid var(--line)}
+.card{background:#161b22}
+svg text:not([fill]){fill:#e6edf3}
+svg rect[fill="#fff"]{fill:#161b22}
+svg rect[fill="#16181d"]{fill:#21262d;stroke:#3d444d}
+svg rect[fill="#eef4ff"]{fill:#13233f}
+svg rect[fill="#dce7ff"]{fill:#1b2f55}
+svg rect[fill="#f4eefc"]{fill:#241a38}
+svg rect[fill="#eef7f3"]{fill:#10281f}
+svg rect[fill="#f6f6f4"]{fill:#1c2128}
+svg text[fill="#16181d"]{fill:#e6edf3}
+svg text[fill="#5d6470"]{fill:#9da7b3}
+svg text[fill="#1f5fd1"]{fill:#79aeff}
+svg text[fill="#7a3fb8"]{fill:#c297ff}
 </style></head><body>
 
 <!-- 1 -->

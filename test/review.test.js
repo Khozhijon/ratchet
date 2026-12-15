@@ -279,3 +279,29 @@ test('a comment that mentions the required word does not satisfy a require check
   assert.equal(withoutComments('a.js', "const u = 'http://x.test'; // note"), "const u = 'http://x.test'; ");
   assert.equal(withoutComments('a.md', '// kept'), '// kept');
 });
+
+// By construction, not a benchmark: it shows where the two set-ups differ, not how often it matters.
+test('on a branch cut before a decision, the shared rules file misses it and the review still has it', async () => {
+  const dir = repo();
+  const f = fakeMeko();
+  const meko = new Meko({ transport: f.transport, upload: f.upload, rest: f.rest, agentId: 'ratchet:tiny-ledger' });
+  writeFileSync(join(dir, 'RULES.md'), 'Money is whole cents.\n');
+  await codify(meko, { cwd: dir, project: 'tiny-ledger' });
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'team context');
+  git(dir, 'branch', 'older');
+
+  // After the branch is cut, the team decides: written into the shared file, and approved in Meko.
+  appendFileSync(join(dir, 'RULES.md'), 'Every list answers items and nextCursor.\n');
+  git(dir, 'commit', '-q', '-am', 'D1 in the shared file');
+  const conv = await meko.conversation('session');
+  const { memoryId } = await proposeDecision(meko, { id: 'D1', title: 'Lists paginate', text: 'Every list answers items and nextCursor.', check: { files: 'src/routes/*.js', when: 'items', require: 'nextCursor' }, conversationId: conv });
+  await approveDecisions(meko, conv, [memoryId]);
+
+  git(dir, 'checkout', '-q', 'older');
+  assert.doesNotMatch(readFileSync(join(dir, 'RULES.md'), 'utf8'), /nextCursor/);
+  writeFileSync(join(dir, 'src/routes/expenses.js'), "import { send } from '../lib/send.js';\nexport const routes = [{ method: 'GET', path: '/expenses', handler: async () => send(200, { items: [] }) }];\n");
+  const r = await review(meko, { cwd: dir, title: 'expenses' });
+  assert.equal(r.verdict, 'CHANGES REQUESTED');
+  assert.match(JSON.stringify(r), /D1/);
+});

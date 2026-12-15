@@ -25,9 +25,13 @@ def gif(cast):
     run("agg", "--theme", "github-dark", "--font-size", "30", "--idle-time-limit", "2.5", "--last-frame-duration", "1", cast, g)
     return g
 
+def fades(secs, d=0.25):
+    """Short dips to the background colour, so cuts between clips are not abrupt."""
+    return "fade=t=in:st=0:d=%.2f:color=%s,fade=t=out:st=%.2f:d=%.2f:color=%s" % (d, BG, max(0.0, secs - d), d, BG)
+
 def clip_still(name, png, secs):
     out = os.path.join(B, "v-%s.mp4" % name)
-    run("ffmpeg", "-y", "-loop", "1", "-t", "%.2f" % secs, "-i", png, "-vf", FIT + ",fps=30", *ENC, "-an", out)
+    run("ffmpeg", "-y", "-loop", "1", "-t", "%.2f" % secs, "-i", png, "-vf", FIT + ",fps=30," + fades(secs), *ENC, "-an", out)
     return out
 
 def clip_gif(name, g, secs):
@@ -36,7 +40,7 @@ def clip_gif(name, g, secs):
     speed = max(1.0, raw / secs)
     hold = max(0.0, secs - raw / speed)
     out = os.path.join(B, "v-%s.mp4" % name)
-    run("ffmpeg", "-y", "-i", g, "-vf", "setpts=PTS/%.4f,fps=30,tpad=stop_mode=clone:stop_duration=%.2f,%s" % (speed, hold, FIT),
+    run("ffmpeg", "-y", "-i", g, "-vf", "setpts=PTS/%.4f,fps=30,tpad=stop_mode=clone:stop_duration=%.2f,%s,%s" % (speed, hold, FIT, fades(secs)),
         *ENC, "-an", "-t", "%.2f" % secs, out)
     return out
 
