@@ -68,5 +68,5 @@ export function renderReportMd(rep) {
     '|---|---|---|---|',
     ...a.tasks.map((t) => `| ${t.task} ${t.title} | ${t.agent} | ${Object.entries(t.broken).map(([r, c]) => `${r}×${c}`).join(', ') || 'clean'} | ${t.rework} |`),
   ].join('\n'));
-  return [lines.join('\n'), ...perTask, '', ...rep.notes.map((x) => `- ${x}`)].join('\n');
+  return [lines.join('\n'), '\n<details>\n<summary>Per task, for each set-up</summary>', ...perTask, '\n</details>', '', ...rep.notes.map((x) => `- ${x}`)].join('\n');
 }

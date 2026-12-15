@@ -97,6 +97,9 @@ when decisions do not travel at all. One rules file read by both tools was measu
 | Agent minutes | 22.5 | 27.5 | 24.9 |
 | Runs | 3 | 3 | 3 |
 
+<details>
+<summary>Per task, for each set-up</summary>
+
 **Before: a rules file per tool**: CLAUDE.md is current, Kiro's AGENTS.md is an old copy, and each decision is written into the told agent's file (the best case for this set-up). v2 run, 3 repeats.
 
 | Task | Agent | Broken on first try (times, of 3 runs) | Rework rounds |
@@ -129,6 +132,8 @@ when decisions do not travel at all. One rules file read by both tools was measu
 | T4 Settlements | kiro | D1×2 | 2 |
 | T5 Balances | claude | R4×1 | 1 |
 | T6 A member's share of each expense | kiro | R6×1 | 1 |
+
+</details>
 
 - The v2 test (silo vs Ratchet 0.1) was written down before it ran: notes/bench-v2-preregistration.md. Nobody else timestamped it (this repo's first commit is later than the runs), so take that on trust. Its answer was no: 17 vs 15 of 21.
 - Ratchet 0.2 was designed after seeing v2, from a diagnosis of why the agents missed the decisions (notes/bench-v2-results.md). It was run on the same tasks, and its silo baseline is the v2 silo runs (silo does not use Ratchet). So it is an exploratory follow-up, not an independent test.
@@ -406,6 +411,7 @@ install's `~/.meko/client.token`.
 | `src/report.js` | Combines every run into the results tables |
 | `src/site.js` | The live page |
 | `scripts/live-session.js` | The traced two-agent session |
+| `scripts/verify-claims.mjs` | Recomputes the benchmark numbers in this README from the raw results |
 | `demo/` | `tiny-ledger`, its standards, the scenario, the old Kiro rules file |
 | `test/` | Tests and an in-memory Meko stand-in |
 
